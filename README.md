@@ -53,11 +53,10 @@ Android 系统没有「只让某个 App 常亮」的开关，第三方应用也�
   · 自启动   → 允许
 ```
 
-设置完成后可以用下面的命令确认：
+设置完成后可以用下面的命令确认（期望看到 `state=inactive`，而不是 `hibernation`）：
 
 ```bash
-adb shell 'cmd smartpower appstate | grep -A2 "dev.yet.keepon(10128)"'
-# noRestrict=true / autoStart=true 即为生效
+adb shell 'cmd smartpower appstate | grep -A2 "dev.yet.keepon("'
 ```
 
 ## 使用
