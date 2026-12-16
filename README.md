@@ -1,6 +1,9 @@
 # kotlin-tools
 
-个人 Android 小工具集。当前包含一个工具：**常亮规则 KeepOn**（`app/` 模块，应用 ID `dev.yet.keepon`）。
+个人 Android 小工具集（Kotlin）。当前包含一个工具：**常亮规则 KeepOn**
+（模块 `apps/keepon/`，应用 ID `dev.yet.keepon`）。
+
+多模块布局，后续工具按 `apps/<name>/` 平级新增，脚本通过模块名参数复用。
 
 ---
 
@@ -17,27 +20,33 @@ Android 系统没有「只让某个 App 常亮」的开关，第三方应用也�
 - 离开规则应用后自动恢复默认息屏时间（15 秒 ~ 5 分钟可调）
 - 每条规则独立开关
 - 前台服务常驻 + 开机自启（`BOOT_COMPLETED`）
-- 无第三方依赖，APK 约 25 KB
+- 无第三方依赖，APK 约 685 KB（含 Kotlin 标准库）
 
 ## 快速开始
 
 环境要求：
 
 - macOS / Linux（构建脚本为 bash）
-- JDK 8+（实测 JDK 23）
+- JDK 17+（编译 `R.java` 与打包；实测 JDK 23）
+- Kotlin 编译器：默认使用 Android Studio 自带的
+  `/Applications/Android Studio.app/Contents/plugins/Kotlin/kotlinc`，
+  或用 `KOTLIN_HOME` 指向独立安装（如 `brew install kotlin` 后
+  `KOTLIN_HOME=/opt/homebrew/opt/kotlin/libexec`）
 - Android SDK：`build-tools;35.0.0`、`platforms;android-35`
 - 手机：Android 10+（minSdk 29），开启 USB 调试
 
 ```bash
-# 1. 构建（不需要 Gradle）
-./tools/build-apk.sh
+# 1. 构建（不需要 Gradle）；默认模块 keepon
+./scripts/build-apk.sh
 
 # 2. 安装 + 一次性授权 + 启动
-./tools/install.sh
+./scripts/install.sh
 
 # 3. 看日志
-./tools/logs.sh
+./scripts/logs.sh
 ```
+
+也可以直接用 Android Studio 打开仓库根目录，Gradle 工程包含 `:apps:keepon` 模块。
 
 `install.sh` 会执行：
 
@@ -76,23 +85,30 @@ adb shell 'cmd smartpower appstate | grep -A2 "dev.yet.keepon("'
 
 ```
 kotlin-tools/
-├── app/src/main/
-│   ├── AndroidManifest.xml
-│   ├── java/dev/yet/keepon/
-│   │   ├── MainActivity.java     # 界面：规则列表、应用选择、权限引导
-│   │   ├── RuleStore.java        # SharedPreferences + JSON 规则存储
-│   │   ├── WatchService.java     # 前台服务：轮询前台应用并切换超时
-│   │   └── BootReceiver.java     # 开机 / 应用更新后拉起服务
-│   └── res/drawable/             # 图标（矢量）
-├── tools/
-│   ├── build-apk.sh              # 无 Gradle 构建
-│   ├── install.sh                # 安装 + 授权
-│   └── logs.sh                   # 查看运行日志
-├── docs/ARCHITECTURE.md          # 设计说明与取舍
-├── version.properties            # 版本号唯一来源
-├── build.gradle.kts              # 可选：Android Studio 工程
+├── apps/
+│   └── keepon/                        # 模块：常亮规则
+│       ├── build.gradle.kts
+│       ├── version.properties         # 模块版本号唯一来源
+│       └── src/main/
+│           ├── AndroidManifest.xml
+│           ├── kotlin/dev/yet/keepon/
+│           │   ├── MainActivity.kt    # 界面：规则列表、应用选择、权限引导
+│           │   ├── RuleStore.kt       # SharedPreferences + JSON 规则存储
+│           │   ├── WatchService.kt    # 前台服务：轮询前台应用并切换超时
+│           │   └── BootReceiver.kt    # 开机 / 应用更新后拉起服务
+│           └── res/drawable/          # 图标（矢量）
+├── scripts/
+│   ├── build-apk.sh                   # 无 Gradle 构建（kotlinc + d8）
+│   ├── install.sh                     # 安装 + 授权
+│   └── logs.sh                        # 查看运行日志
+├── docs/ARCHITECTURE.md               # 设计说明与取舍
+├── build.gradle.kts                   # 根工程（插件版本）
+├── settings.gradle.kts                # include(":apps:keepon")
 └── CHANGELOG.md
 ```
+
+> `build-apk.sh` 的模块名参数对应 `apps/` 下的目录：
+> `./scripts/build-apk.sh keepon`，产物为 `build/keepon.apk`。
 
 ## 已知限制
 
@@ -106,11 +122,13 @@ kotlin-tools/
 
 | 现象 | 处理 |
 | --- | --- |
-| 规则不生效 | 顶部权限行是否全 ✓；`./tools/logs.sh` 看是否有 `apply` 日志 |
+| 规则不生效 | 顶部权限行是否全 ✓；`./scripts/logs.sh` 看是否有 `apply` 日志 |
 | 返回桌面后超时没恢复 | 检查「省电策略」是否为无限制；确认服务在跑 |
 | 安装报 `INSTALL_FAILED_USER_RESTRICTED` | 先解锁手机再安装；确认开发者选项里「USB 安装」已允许 |
+| 构建报找不到 kotlinc | 安装 Android Studio，或 `KOTLIN_HOME=<kotlin 安装目录>` |
 | 重启后不生效 | 确认「自启动」已允许；打开一次应用即可拉起服务 |
 
 ## 版本
 
-当前版本见 [version.properties](version.properties)，变更记录见 [CHANGELOG.md](CHANGELOG.md)。
+- 仓库内各工具独立版本号：`apps/keepon/version.properties`
+- 变更记录见 [CHANGELOG.md](CHANGELOG.md)

@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "kotlin-tools"
-include(":app")
+include(":apps:keepon")

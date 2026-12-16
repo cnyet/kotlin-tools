@@ -9,7 +9,7 @@ APK="${1:-$ROOT/build/keepon.apk}"
 
 if [ ! -f "$APK" ]; then
     echo "未找到 $APK，先执行构建"
-    "$ROOT/tools/build-apk.sh"
+    "$ROOT/scripts/build-apk.sh"
 fi
 
 if ! "$ADB" get-state >/dev/null 2>&1; then

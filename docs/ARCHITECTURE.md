@@ -12,6 +12,15 @@ Android 的息屏时间 `Settings.System.SCREEN_OFF_TIMEOUT` 是**全局**设置
 监听前台应用 → 动态写全局 SCREEN_OFF_TIMEOUT → 离开时恢复
 ```
 
+## 工程结构
+
+仓库按「多工具」布局组织，大家具也共享构建脚本：
+
+- `apps/keepon/` —— 常亮规则模块（Kotlin），自带 `version.properties`
+- `scripts/build-apk.sh [模块]` —— 按模块出包，产物 `build/<模块>.apk`
+- 同一份代码同时支持 Gradle 与免 Gradle 脚本构建
+- 脚本链路：aapt2 → javac（生成 `R.java`）→ kotlinc → d8（连同 kotlin-stdlib）→ zipalign → apksigner
+
 ## 组件
 
 ```
@@ -79,10 +88,12 @@ Android 的息屏时间 `Settings.System.SCREEN_OFF_TIMEOUT` 是**全局**设置
 | 轮询而非事件推送 | 实现简单、无需无障碍；代价是 1.2s 延迟与少量耗电 |
 | 全局设置切换 | 无法做到窗口级隔离，切换瞬间存在空窗 |
 | 不持久化守护进程 | 依赖系统前台服务 + 开机广播，被冻结后需白名单 |
-| 无 Gradle 构建脚本 | 便于在无网络的机器上快速出包；同时保留标准 Gradle 工程 |
+| 双构建链 | Gradle 工程给 Android Studio；`scripts/build-apk.sh` 免 Gradle 快速出包（需本机 kotlinc） |
+| 内置 Kotlin 标准库 | 无第三方依赖，但 APK 从 ~25 KB 增至 ~685 KB，换来 Kotlin 写法 |
 
 ## 扩展方向
 
 - 规则增加条件（充电时 / 时间段 / 指定 Wi-Fi）
 - 增加「亮度」「旋转」「勿扰」等动作，向轻量自动化工具演进
 - 用无障碍服务替换轮询，换取更低延迟与更强保活
+- 新工具按 `apps/<name>/` + `version.properties` 约定平级新增，脚本无需改动

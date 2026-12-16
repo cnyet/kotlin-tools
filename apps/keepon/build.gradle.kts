@@ -1,9 +1,10 @@
 plugins {
     id("com.android.application")
+    id("org.jetbrains.kotlin.android")
 }
 
 val versionProps = java.util.Properties().apply {
-    file("../version.properties").inputStream().use { load(it) }
+    file("version.properties").inputStream().use { load(it) }
 }
 
 android {
@@ -31,6 +32,10 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_1_8
         targetCompatibility = JavaVersion.VERSION_1_8
+    }
+
+    kotlinOptions {
+        jvmTarget = "1.8"
     }
 }
 

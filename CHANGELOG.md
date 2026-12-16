@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0
+
+- 代码从 Java 迁移到 Kotlin（功能与包名不变，升级不丢规则）
+- 仓库改为多工具布局：`apps/keepon/` 模块 + `scripts/`
+- 构建脚本支持模块名参数：`./scripts/build-apk.sh [模块]`
+- 版本号改为按模块管理（`apps/keepon/version.properties`）
+- 构建链新增 kotlinc 步骤，APK 内置 Kotlin 标准库（约 685 KB）
+
 ## 1.0.0
 
 - 按应用设置常亮时长（5/10/15/30/60 分钟、永不）
