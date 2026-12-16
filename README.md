@@ -1,4 +1,10 @@
-# 常亮规则 KeepOn
+# kotlin-tools
+
+个人 Android 小工具集。当前包含一个工具：**常亮规则 KeepOn**（`app/` 模块，应用 ID `dev.yet.keepon`）。
+
+---
+
+## 常亮规则 KeepOn
 
 按应用自动延长屏幕常亮时间的小工具，专为 MIUI / HyperOS 的冻结策略做了适配说明。
 
@@ -69,7 +75,7 @@ adb shell 'cmd smartpower appstate | grep -A2 "dev.yet.keepon("'
 ## 目录结构
 
 ```
-keepon/
+kotlin-tools/
 ├── app/src/main/
 │   ├── AndroidManifest.xml
 │   ├── java/dev/yet/keepon/
