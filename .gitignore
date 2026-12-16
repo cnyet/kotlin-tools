@@ -6,3 +6,8 @@ local.properties
 .DS_Store
 .idea/
 *.iml
+.opencode/
+.impeccable/reference/
+.impeccable/seed.txt
+.impeccable/decision-payload.json
+.impeccable/direction-contract.md

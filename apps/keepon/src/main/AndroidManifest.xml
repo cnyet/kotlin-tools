@@ -15,7 +15,7 @@
         android:icon="@drawable/ic_launcher"
         android:allowBackup="false"
         android:supportsRtl="true"
-        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        android:theme="@style/KeepOnTheme">
 
         <activity
             android:name=".MainActivity"
@@ -44,6 +44,28 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".ActionReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="dev.yet.keepon.TOGGLE" />
+                <action android:name="dev.yet.keepon.ADD" />
+                <action android:name="dev.yet.keepon.OPEN" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".KeepOnWidget"
+            android:exported="true"
+            android:label="常亮规则状态">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/appwidget_provider" />
         </receiver>
     </application>
 </manifest>

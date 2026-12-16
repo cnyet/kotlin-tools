@@ -18,9 +18,11 @@ Android 系统没有「只让某个 App 常亮」的开关，第三方应用也�
 
 - 按应用设置常亮时长：5 / 10 / 15 / 30 分钟、1 小时、永不
 - 离开规则应用后自动恢复默认息屏时间（15 秒 ~ 5 分钟可调）
-- 每条规则独立开关
+- 每条规则独立开关，时长可就地展开修改
 - 前台服务常驻 + 开机自启（`BOOT_COMPLETED`）
-- 无第三方依赖，APK 约 685 KB（含 Kotlin 标准库）
+- 三种快捷入口：桌面长按快捷方式、通知栏暂停/恢复、桌面小组件
+- 当前状态、最近一次动作与失效原因在首屏就地可见
+- 无第三方依赖，APK 约 705 KB（含 Kotlin 标准库）
 
 ## 快速开始
 
@@ -76,10 +78,11 @@ adb shell 'cmd smartpower appstate | grep -A2 "dev.yet.keepon("'
 
 ## 使用
 
-1. 打开应用，顶部权限行应显示 `使用情况 ✓ 修改设置 ✓ 通知 ✓`
-2. 点「＋ 添加应用」，搜索或选择目标应用（如「咕噜口语」）
-3. 点击规则行修改常亮时长，右侧开关可临时停用
-4. 点「离开规则应用后恢复为」修改默认息屏时间
+1. 打开应用，状态灯下方的「最近」一行会显示最近一次动作或出错原因
+2. 点「添加应用」，搜索或选择目标应用（如「咕噜口语」）
+3. 点击规则行就地展开时长选项；右侧开关可临时停用
+4. 点「离开后恢复」修改默认息屏时间
+5. 长按桌面图标可添加「暂停常亮 / 添加应用」快捷方式；通知栏有暂停/恢复按钮；桌面小组件显示当前状态并可一键启停
 
 ## 目录结构
 
@@ -92,16 +95,20 @@ kotlin-tools/
 │       └── src/main/
 │           ├── AndroidManifest.xml
 │           ├── kotlin/dev/yet/keepon/
-│           │   ├── MainActivity.kt    # 界面：规则列表、应用选择、权限引导
+│           │   ├── MainActivity.kt    # 界面：暖光首屏、规则列表、应用选择、权限引导
 │           │   ├── RuleStore.kt       # SharedPreferences + JSON 规则存储
 │           │   ├── WatchService.kt    # 前台服务：轮询前台应用并切换超时
+│           │   ├── ActionReceiver.kt  # 通知 / 快捷方式 / 小组件动作
+│           │   ├── KeepOnWidget.kt    # 桌面小组件
 │           │   └── BootReceiver.kt    # 开机 / 应用更新后拉起服务
-│           └── res/drawable/          # 图标（矢量）
+│           └── res/                   # 图标、小组件布局、主题与颜色
 ├── scripts/
 │   ├── build-apk.sh                   # 无 Gradle 构建（kotlinc + d8）
 │   ├── install.sh                     # 安装 + 授权
 │   └── logs.sh                        # 查看运行日志
 ├── docs/ARCHITECTURE.md               # 设计说明与取舍
+├── PRODUCT.md                         # 产品事实（impeccable）
+├── DESIGN.md                          # 视觉系统：阅览室台灯（impeccable）
 ├── build.gradle.kts                   # 根工程（插件版本）
 ├── settings.gradle.kts                # include(":apps:keepon")
 └── CHANGELOG.md

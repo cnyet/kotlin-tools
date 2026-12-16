@@ -80,6 +80,28 @@ class RuleStore(context: Context) {
             sp.edit().putString("last_action", value).apply()
         }
 
+    /** 通知栏 / 桌面快捷方式 / 小组件的暂停开关。 */
+    var paused: Boolean
+        get() = sp.getBoolean("paused", false)
+        set(value) = sp.edit().putBoolean("paused", value).apply()
+
+    /** 当前被规则接管的应用包名，供界面与小组件读取。 */
+    var activePkg: String
+        get() = sp.getString("active_pkg", "") ?: ""
+        set(value) = sp.edit().putString("active_pkg", value).apply()
+
+    var widgetTitle: String
+        get() = sp.getString("widget_title", "等待应用") ?: "等待应用"
+        set(value) = sp.edit().putString("widget_title", value).apply()
+
+    var widgetSub: String
+        get() = sp.getString("widget_sub", "常亮规则待命") ?: "常亮规则待命"
+        set(value) = sp.edit().putString("widget_sub", value).apply()
+
+    var widgetLit: Boolean
+        get() = sp.getBoolean("widget_lit", false)
+        set(value) = sp.edit().putBoolean("widget_lit", value).apply()
+
     companion object {
         const val NEVER = -1 // 分钟
     }

@@ -1,0 +1,210 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-16T12:00:00Z",
+  "title": "Design System: 常亮规则 (KeepOn)",
+  "extensions": {
+    "colorMeta": {
+      "felt": {
+        "role": "neutral",
+        "displayName": "Night-Reading Felt",
+        "canonical": "#1E3A32",
+        "tonalRamp": ["#090C0B", "#1B2824", "#324741", "#4C685F", "#6D8A80", "#93ABA3", "#BDCDC8", "#EBF0EE"]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Warm Paper",
+        "canonical": "#F6F0E3",
+        "tonalRamp": ["#0C0B0A", "#272520", "#454239", "#666156", "#878277", "#A9A59B", "#CCC9C2", "#EFEEEC"]
+      },
+      "brass": {
+        "role": "primary",
+        "displayName": "Lamp Brass",
+        "canonical": "#F2B45C",
+        "tonalRamp": ["#100A03", "#371F00", "#603700", "#895400", "#AD7516", "#CA9B5B", "#E3C39B", "#F7EDE0"]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Dim Sage",
+        "canonical": "#B7C3B8",
+        "tonalRamp": ["#0A0C0A", "#222622", "#3D443D", "#5A645B", "#7B867C", "#9FA89F", "#C5CBC5", "#EDEFED"]
+      },
+      "last-action": {
+        "role": "neutral",
+        "displayName": "Pale Sage",
+        "canonical": "#9DB2A3",
+        "tonalRamp": ["#0A0C0A", "#1F2722", "#38463C", "#54675A", "#75887A", "#9AAA9E", "#C1CCC4", "#ECEFED"]
+      },
+      "switch-off": {
+        "role": "neutral",
+        "displayName": "Slate Sage",
+        "canonical": "#6B7D70",
+        "tonalRamp": ["#0A0C0A", "#202722", "#39463D", "#55665A", "#76887B", "#9BA99F", "#C2CCC5", "#ECEFED"]
+      },
+      "lamp-off": {
+        "role": "neutral",
+        "displayName": "Extinguished Sage",
+        "canonical": "#5C6E62",
+        "tonalRamp": ["#0A0C0A", "#202722", "#39463D", "#55665B", "#76887C", "#9AA99F", "#C2CCC5", "#ECEFED"]
+      },
+      "destructive": {
+        "role": "neutral",
+        "displayName": "Faded Coral",
+        "canonical": "#E08A7A",
+        "tonalRamp": ["#120807", "#3C1A14", "#682E24", "#93483B", "#B8695B", "#D59184", "#EBBDB3", "#FAEBE7"]
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "The 46sp hero countdown, brass serif; the largest thing on screen." },
+      "headline": { "displayName": "Headline", "purpose": "The 26sp screen title 正在留灯, paper serif." },
+      "title": { "displayName": "Title", "purpose": "The 22sp hero app name, paper serif; swaps with the active rule." },
+      "numeric": { "displayName": "Numeric", "purpose": "The 16sp rule duration in serif; paper at rest, brass when lit." },
+      "body": { "displayName": "Body", "purpose": "15sp system sans for rule labels and the primary button." },
+      "body-small": { "displayName": "Body Small", "purpose": "13sp system sans for the 离开后恢复 footer line." },
+      "label": { "displayName": "Label", "purpose": "12sp system sans for the status line and duration chips." },
+      "caption": { "displayName": "Caption", "purpose": "11sp system sans for the 规则 heading, hero package line, last-action line and widget subtitle." },
+      "mono": { "displayName": "Mono", "purpose": "10sp Typeface.MONOSPACE, reserved for package names and the lit hero package line." }
+    },
+    "shadows": [],
+    "motion": [
+      { "name": "light-crossfade", "value": "200ms", "purpose": "TransitionDrawable crossfade between idle and lit radial light pools on the hero card and rule rows." },
+      { "name": "reduced-motion-gate", "value": "ANIMATOR_DURATION_SCALE == 0", "purpose": "Skip the crossfade and set the light pool directly when the system disables animations." }
+    ],
+    "breakpoints": []
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Full-width brass 添加应用 action with the authored plus icon; the only filled control on the felt.",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\"><svg class=\"ds-btn-primary-icon\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"#1E3A32\" d=\"M11,5h2v6h6v2h-6v6h-2v-6H5v-2h6z\"/></svg><span>添加应用</span></button>",
+      "css": "/* 52dp tall; 20dp icon; all sizes are the project's dp/sp roles. */\n.ds-btn-primary { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:52px; width:100%; padding:0 12px; border:0; border-radius:3px; background:#F2B45C; color:#1E3A32; font:700 15px/1.2 system-ui,'Noto Sans SC','PingFang SC',sans-serif; cursor:pointer; }\n.ds-btn-primary-icon { display:block; }\n.ds-btn-primary:hover { filter:brightness(1.06); }\n.ds-btn-primary:active { filter:brightness(0.94); }\n.ds-btn-primary:focus-visible { outline:2px solid #F6F0E3; outline-offset:2px; }"
+    },
+    {
+      "name": "Hero Light-Pool Card",
+      "kind": "card",
+      "refersTo": "light-pool-card",
+      "description": "The warm-light card that holds the current app and countdown; idle and lit states shown side by side.",
+      "html": "<div class=\"ds-hero\">\n  <div class=\"ds-hero-title\">等待应用</div>\n  <div class=\"ds-hero-pkg\">离开规则应用后恢复默认</div>\n  <div class=\"ds-hero-num\">00:30</div>\n</div>\n<div class=\"ds-hero ds-hero--lit\">\n  <div class=\"ds-hero-title\">咕噜口语</div>\n  <div class=\"ds-hero-pkg\">com.huoideas.speakguru</div>\n  <div class=\"ds-hero-num\">30:00</div>\n</div>",
+      "css": "/* Radial pool: center 12%/40%, 300dp radius; 4dp corners, 1dp hairline. */\n.ds-hero { position:relative; overflow:hidden; padding:18px; border:1px solid rgba(242,180,92,0.17); border-radius:4px; background:radial-gradient(circle at 12% 40%, rgba(242,180,92,0.15) 0%, rgba(242,180,92,0.055) 55%, rgba(242,180,92,0) 100%), #1E3A32; color:#F6F0E3; transition:background 200ms, border-color 200ms; }\n.ds-hero--lit { border-color:rgba(242,180,92,0.60); background:radial-gradient(circle at 12% 40%, rgba(242,180,92,0.30) 0%, rgba(242,180,92,0.078) 55%, rgba(242,180,92,0) 100%), #1E3A32; }\n.ds-hero-title { font:700 22px/1.2 Georgia,'Noto Serif SC','Songti SC',serif; }\n.ds-hero-pkg { margin-top:4px; color:#B7C3B8; font:400 11px/1.4 system-ui,'Noto Sans SC',sans-serif; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }\n.ds-hero--lit .ds-hero-pkg { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }\n.ds-hero-num { margin-top:12px; color:#F2B45C; font:400 46px/1 Georgia,'Noto Serif SC','Songti SC',serif; }\n@media (prefers-reduced-motion: reduce) { .ds-hero { transition:none; } }"
+    },
+    {
+      "name": "Rule Row",
+      "kind": "custom",
+      "refersTo": "rule-row",
+      "description": "A felt leaf with the real app icon, label, monospace package, serif duration and a platform Switch; the lit row shows the lamp's pool.",
+      "html": "<div class=\"ds-row\">\n  <span class=\"ds-row-icon\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"#6C4BE0\" d=\"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 4a5 5 0 1 1 0 10 5 5 0 0 1 0-10z\"/></svg></span>\n  <span class=\"ds-row-meta\"><span class=\"ds-row-label\">咕噜口语</span><span class=\"ds-row-pkg\">com.huoideas.speakguru</span></span>\n  <span class=\"ds-row-dur\">30 分钟</span>\n  <button class=\"ds-row-switch\" type=\"button\" role=\"switch\" aria-checked=\"true\"><span class=\"ds-row-switch-thumb\"></span></button>\n</div>\n<div class=\"ds-row ds-row--lit\">\n  <span class=\"ds-row-icon\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"#6C4BE0\" d=\"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 4a5 5 0 1 1 0 10 5 5 0 0 1 0-10z\"/></svg></span>\n  <span class=\"ds-row-meta\"><span class=\"ds-row-label\">咕噜口语</span><span class=\"ds-row-pkg\">com.huoideas.speakguru</span></span>\n  <span class=\"ds-row-dur\">30 分钟</span>\n  <button class=\"ds-row-switch\" type=\"button\" role=\"switch\" aria-checked=\"true\"><span class=\"ds-row-switch-thumb\"></span></button>\n</div>",
+      "css": "/* 58dp row; 36dp icon; 48dp switch target; 1dp dividers. */\n.ds-row { display:flex; align-items:center; min-height:58px; padding:10px 12px; border:1px solid rgba(242,180,92,0.17); border-radius:4px; background:radial-gradient(circle at 12% 40%, rgba(242,180,92,0.15) 0%, rgba(242,180,92,0.055) 55%, rgba(242,180,92,0) 100%), #1E3A32; color:#B7C3B8; transition:background 200ms, border-color 200ms; }\n.ds-row + .ds-row { border-top-color:rgba(242,180,92,0.09); }\n.ds-row--lit { border-color:rgba(242,180,92,0.60); background:radial-gradient(circle at 12% 40%, rgba(242,180,92,0.30) 0%, rgba(242,180,92,0.078) 55%, rgba(242,180,92,0) 100%), #1E3A32; }\n.ds-row-icon { flex:0 0 36px; width:36px; height:36px; display:flex; align-items:center; justify-content:center; border-radius:8px; background:#F6F0E3; }\n.ds-row-meta { flex:1 1 auto; min-width:0; margin-left:12px; display:flex; flex-direction:column; }\n.ds-row-label { color:#B7C3B8; font:700 15px/1.3 system-ui,'Noto Sans SC','PingFang SC',sans-serif; }\n.ds-row--lit .ds-row-label { color:#F6F0E3; }\n.ds-row-pkg { color:#B7C3B8; font:400 10px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }\n.ds-row-dur { flex:0 0 auto; color:#F6F0E3; font:400 16px/1 Georgia,'Noto Serif SC','Songti SC',serif; }\n.ds-row--lit .ds-row-dur { color:#F2B45C; }\n.ds-row-switch { flex:0 0 auto; position:relative; width:38px; min-height:48px; margin-left:8px; padding:0; border:0; background:transparent; cursor:pointer; }\n.ds-row-switch::before { content:''; position:absolute; left:0; top:50%; transform:translateY(-50%); width:34px; height:14px; border-radius:7px; background:#6B7D70; }\n.ds-row-switch-thumb { position:absolute; left:0; top:50%; width:18px; height:18px; border-radius:50%; background:#6B7D70; transform:translateY(-50%); transition:transform 200ms, background 200ms; }\n.ds-row-switch[aria-checked='true']::before { background:rgba(242,180,92,0.55); }\n.ds-row-switch[aria-checked='true'] .ds-row-switch-thumb { background:#F2B45C; transform:translate(16px,-50%); }\n.ds-row-switch:focus-visible { outline:2px solid #F6F0E3; outline-offset:2px; border-radius:4px; }\n@media (prefers-reduced-motion: reduce) { .ds-row, .ds-row-switch-thumb { transition:none; } }"
+    },
+    {
+      "name": "Duration Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Unselected duration choices in the inline edit panel; translucent brass with a hairline, and the coral delete sibling.",
+      "html": "<button class=\"ds-chip\" type=\"button\">5 分</button><button class=\"ds-chip\" type=\"button\">10 分</button><button class=\"ds-chip\" type=\"button\">15 分</button><button class=\"ds-chip ds-chip--delete\" type=\"button\">删除</button>",
+      "css": "/* 48dp tall; 6dp gaps; 3dp corners. */\n.ds-chip { min-height:48px; padding:0 8px; margin-right:6px; border:1px solid rgba(242,180,92,0.40); border-radius:3px; background:rgba(242,180,92,0.07); color:#F6F0E3; font:700 12px/1 system-ui,'Noto Sans SC',sans-serif; cursor:pointer; }\n.ds-chip:hover { background:rgba(242,180,92,0.16); }\n.ds-chip:focus-visible { outline:2px solid #F6F0E3; outline-offset:2px; }\n.ds-chip--delete { border-color:transparent; background:transparent; color:#E08A7A; }\n.ds-chip--delete:hover { background:rgba(224,138,122,0.12); }"
+    },
+    {
+      "name": "Duration Chip — Selected",
+      "kind": "chip",
+      "refersTo": "chip-selected",
+      "description": "The engaged duration: solid brass with felt text, the one filled control in the edit panel.",
+      "html": "<button class=\"ds-chip ds-chip--selected\" type=\"button\">30 分</button>",
+      "css": ".ds-chip--selected { background:#F2B45C; border-color:#F2B45C; color:#1E3A32; }\n.ds-chip--selected:hover { background:#F2B45C; filter:brightness(1.06); }\n.ds-chip--selected:focus-visible { outline:2px solid #F6F0E3; outline-offset:2px; }"
+    },
+    {
+      "name": "Status & Last-Action Lines",
+      "kind": "custom",
+      "refersTo": null,
+      "description": "The 12dp lamp dot plus an authoritative status phrase, with the most recent action recorded below in pale sage.",
+      "html": "<div class=\"ds-status\">\n  <span class=\"ds-lamp ds-lamp--on\"></span>\n  <span class=\"ds-status-text\">生效中 · 咕噜口语 · 30 分钟</span>\n</div>\n<div class=\"ds-status\">\n  <span class=\"ds-lamp\"></span>\n  <span class=\"ds-status-text\">待命 · 后台服务运行中</span>\n</div>\n<div class=\"ds-last\">最近：17:59:21 开启常亮：咕噜口语（30 分钟）</div>",
+      "css": "/* 48dp row; 12dp lamp; 8dp gap; 14dp below the last-action line. */\n.ds-status { display:flex; align-items:center; gap:8px; min-height:48px; padding-top:4px; }\n.ds-lamp { flex:0 0 12px; width:12px; height:12px; border-radius:50%; background:#5C6E62; transition:background 200ms; }\n.ds-lamp--on { background:#F2B45C; }\n.ds-status-text { color:#B7C3B8; font:400 12px/1.4 system-ui,'Noto Sans SC',sans-serif; }\n.ds-last { color:#9DB2A3; font:400 11px/1.4 system-ui,'Noto Sans SC',sans-serif; padding-bottom:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }\n@media (prefers-reduced-motion: reduce) { .ds-lamp { transition:none; } }"
+    },
+    {
+      "name": "Home Widget",
+      "kind": "custom",
+      "refersTo": null,
+      "description": "Launcher status widget: felt ground, brass hairline, lit lamp, current app and a one-tap pause/resume toggle.",
+      "html": "<div class=\"ds-widget\">\n  <span class=\"ds-lamp ds-lamp--on\"></span>\n  <div class=\"ds-widget-meta\">\n    <div class=\"ds-widget-title\">咕噜口语</div>\n    <div class=\"ds-widget-sub\">常亮 30 分钟</div>\n  </div>\n  <button class=\"ds-widget-toggle\" type=\"button\">暂停</button>\n</div>",
+      "css": "/* 180x72dp minimum; 12dp padding; 1dp #7AF2B45C border; 12dp corners. */\n.ds-widget { display:flex; align-items:center; min-width:180px; min-height:72px; padding:12px; border:1px solid rgba(242,180,92,0.48); border-radius:12px; background:#1E3A32; }\n.ds-widget .ds-lamp { flex:0 0 12px; }\n.ds-widget-meta { flex:1 1 auto; min-width:0; margin-left:10px; }\n.ds-widget-title { color:#F6F0E3; font:700 16px/1.3 system-ui,'Noto Sans SC','PingFang SC',sans-serif; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }\n.ds-widget-sub { color:#B7C3B8; font:400 11px/1.3 system-ui,'Noto Sans SC',sans-serif; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }\n.ds-widget-toggle { min-height:48px; padding:6px 10px; border:0; border-radius:8px; background:#F2B45C; color:#1E3A32; font:700 12px/1 system-ui,'Noto Sans SC',sans-serif; cursor:pointer; }\n.ds-widget-toggle:hover { filter:brightness(1.06); }\n.ds-widget-toggle:focus-visible { outline:2px solid #F6F0E3; outline-offset:2px; }"
+    },
+    {
+      "name": "Notification Action",
+      "kind": "custom",
+      "refersTo": null,
+      "description": "Quiet ongoing notification with the white ic_stat glyph and a single pause/resume action carrying the white pause/play vector.",
+      "html": "<div class=\"ds-notif\">\n  <svg class=\"ds-notif-icon\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"#FFFFFF\" d=\"M12,2L21,20H3z\"/></svg>\n  <div class=\"ds-notif-body\">\n    <div class=\"ds-notif-title\">常亮规则运行中</div>\n    <div class=\"ds-notif-text\">正在监控前台应用，按规则切换息屏时间</div>\n    <button class=\"ds-notif-action\" type=\"button\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"#FFFFFF\" d=\"M7,5h3.5v14H7zM13.5,5H17v14h-3.5z\"/></svg>暂停</button>\n  </div>\n</div>",
+      "css": ".ds-notif { max-width:360px; padding:12px 16px; border-radius:12px; background:#1E3A32; }\n.ds-notif-icon { float:left; width:20px; height:20px; margin-right:10px; }\n.ds-notif-title { color:#F6F0E3; font:700 14px/1.4 system-ui,'Noto Sans SC',sans-serif; }\n.ds-notif-text { color:#B7C3B8; font:400 12px/1.5 system-ui,'Noto Sans SC',sans-serif; }\n.ds-notif-action { display:inline-flex; align-items:center; gap:8px; min-height:48px; margin-top:8px; padding:0 12px; border:1px solid rgba(242,180,92,0.40); border-radius:3px; background:transparent; color:#F2B45C; font:700 12px/1 system-ui,'Noto Sans SC',sans-serif; cursor:pointer; }\n.ds-notif-action svg { width:16px; height:16px; }\n.ds-notif-action:hover { background:rgba(242,180,92,0.12); }\n.ds-notif-action:focus-visible { outline:2px solid #F6F0E3; outline-offset:2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "阅览室台灯 / The Reading Lamp",
+    "overview": "The screen is a night reading desk. Rules are loose leaves laid on dark green wool felt; the one that currently owns the screen is lit by a single warm desk lamp. There is no settings-card grid, no light surface, no stack of filled rectangles competing for attention — the felt stays dark and the information sits directly on it, separated by 1dp brass hairlines and a compact row rhythm. The lamp is not decoration: it is the entire state language. When a rule takes effect, a radial pool of warm brass light falls on its row and on the hero card; when the app leaves the foreground, the light is withdrawn and the felt returns to rest.\n\nThe palette is deliberately narrow: deep felt ground (#1E3A32), warm paper foreground (#F6F0E3), brass light and rules (#F2B45C), and dim sage for text in shadow (#B7C3B8). Restrained density governs the layout — 46sp serif numerals, a 22sp serif app name, 15/13/12/11sp sans supporting text, and 10sp monospace reserved for package names. Controls remain platform-standard: the system Switch, Button and EditText semantics are kept rather than redrawn, so the surface feels native to Android rather than like a web panel pasted onto it.\n\nState is always legible without relying on hue: the lamp dot changes from extinguished sage to brass, and a word (`生效中` / `待命` / `已暂停` / `权限待处理`) sits beside it. The most recent action is printed underneath in pale sage. This is a tool for reading the present condition of a global system setting at a glance, so honesty beats ornament: errors are stated in place, and every secondary line is actual text, not an icon alone.",
+    "keyCharacteristics": [
+      "Dark felt ground, never a light card grid.",
+      "One warm brass lamp: radial light plus a 1dp hairline marks the active rule.",
+      "State by light *and* text — color is never the sole carrier.",
+      "Hairline rules, compact 58dp rows, 48dp minimum touch targets.",
+      "Serif numerals and titles, sans body, monospace only for package names.",
+      "Platform Switch / Button / EditText semantics; zero third-party UI libraries."
+    ],
+    "rules": [
+      {
+        "name": "The One Lamp Rule",
+        "body": "Only one thing is lit at a time: the active rule row and the hero card share the same pool because they describe the same condition. Brass is light and line work, never a surface fill for cards.",
+        "section": "colors"
+      },
+      {
+        "name": "The Light-And-Text Rule",
+        "body": "State is carried by light *plus* a word. The lamp dot, the radial pool, and a status phrase (`生效中` / `待命` / `已暂停`) always move together; never remove the text and expect color to do the job.",
+        "section": "colors"
+      },
+      {
+        "name": "The Hairline Rule",
+        "body": "Brass rules are 1dp (dividers, card strokes, widget border). A hairline is a line drawn on felt, not the edge of a filled card — never thicken it to make a boundary louder.",
+        "section": "colors"
+      },
+      {
+        "name": "The Package-in-Mono Rule",
+        "body": "Monospace is only for package names — the 10sp rule-row package and the hero package line when a rule is engaged. App labels, durations, and status phrases never use it.",
+        "section": "typography"
+      },
+      {
+        "name": "The System-Scale Rule",
+        "body": "Every size is an sp role, never a fixed pixel. At 1.3× font scale the package line ellipsizes (`com.huoideas.spea…`) and the row still holds: never cap the scale or shrink text to keep a string visible.",
+        "section": "typography"
+      },
+      {
+        "name": "The No-Shadow Rule",
+        "body": "Nothing casts a shadow. A card is not raised; it is a region of felt with a hairline and, when active, a pool of light. Never introduce elevation to show importance.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Gentle-Light Rule",
+        "body": "The lamp moves between rows in 200ms, never instantly and never with a bounce. Respect the reduce-motion gate: when the system disables animations, set the pool directly and move on.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Hairline-Over-Card Rule",
+        "body": "Prefer a 1dp brass line on felt to a filled card. The hero and rule rows use the same hairline language; only the widget, which lives on the launcher, gets a 12dp rounded container.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "**Do** keep the felt ground (#1E3A32) across the whole screen; put information directly on it, divided by 1dp brass hairlines.",
+      "**Do** pair every lit state with a text phrase and the lamp dot — light plus text, never color alone.",
+      "**Do** use 46sp serif for the countdown, 26sp / 22sp serif for titles, system sans for control text, and `Typeface.MONOSPACE` only for package names.",
+      "**Do** keep every tappable element at 48dp minimum and let sp sizes follow the system font scale; ellipsize long package names on one line.",
+      "**Do** crossfade light changes in 200ms and skip the animation when `ANIMATOR_DURATION_SCALE == 0`.",
+      "**Do** use platform `Switch`, `Button`, `EditText` and `AlertDialog` semantics — the world changes their finish, not their behavior."
+    ],
+    "donts": [
+      "**Don't** build a light settings-card grid, a multi-column dashboard, or filled white surfaces; the desk is dark felt.",
+      "**Don't** add shadows, elevation, bounce, or lift — depth comes from a radial pool and a hairline.",
+      "**Don't** use brass as a surface fill or thicken a hairline; brass is light and 1dp line work.",
+      "**Don't** let color carry state by itself — no brass dot without a word, no lit row without a changed duration.",
+      "**Don't** invent custom controls, web tokens, or third-party UI libraries; size everything in dp/sp with the project's four hex colors.",
+      "**Don't** fix a font size in pixels or cap the system scale to preserve a layout."
+    ]
+  }
+}

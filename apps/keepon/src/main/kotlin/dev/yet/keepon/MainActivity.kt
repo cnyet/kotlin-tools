@@ -1,18 +1,33 @@
 package dev.yet.keepon
 
 import android.app.Activity
+import android.app.ActivityManager
 import android.app.AlertDialog
 import android.app.AppOpsManager
+import android.app.PendingIntent
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.pm.ShortcutInfo
+import android.content.pm.ShortcutManager
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.Icon
+import android.graphics.drawable.TransitionDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
 import android.os.Process
 import android.provider.Settings
 import android.text.Editable
+import android.text.TextUtils
 import android.text.TextWatcher
 import android.util.TypedValue
 import android.view.Gravity
@@ -20,8 +35,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.BaseAdapter
-import android.widget.Button
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.Switch
@@ -29,15 +44,37 @@ import android.widget.TextView
 import android.widget.Toast
 import java.util.Locale
 
+/** 夜间阅览桌：规则是桌面上的活页，生效的那条被一盏台灯照着。 */
 class MainActivity : Activity() {
 
     private lateinit var store: RuleStore
     private var rules: MutableList<RuleStore.Rule> = mutableListOf()
-    private lateinit var listView: ListView
-    private lateinit var adapter: RuleAdapter
-    private lateinit var statusView: TextView
-    private lateinit var baseView: TextView
+    private var expandedPkg: String? = null
+    private var lastActivePkg: String? = null
+    private var lastLit = false
+    private var pendingAdd = false
+    private var actionHandled = false
+
+    private lateinit var root: LinearLayout
+    private lateinit var lamp: ImageView
+    private lateinit var status: TextView
     private lateinit var lastView: TextView
+    private lateinit var heroCard: LinearLayout
+    private lateinit var heroTitle: TextView
+    private lateinit var heroPkg: TextView
+    private lateinit var heroNum: TextView
+    private lateinit var listView: ListView
+    private lateinit var emptyView: TextView
+    private lateinit var baseView: TextView
+    private lateinit var adapter: RuleAdapter
+
+    private val handler = Handler(Looper.getMainLooper())
+    private val ticker = object : Runnable {
+        override fun run() {
+            if (!isFinishing) reloadStatus()
+            handler.postDelayed(this, 1200L)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -49,74 +86,311 @@ class MainActivity : Activity() {
             store.baseTimeout = if (current > 0) current else 30000
         }
         setContentView(buildUi())
+        applyEdgeToEdge()
+        publishShortcuts()
+        handleAction()
+    }
+
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        actionHandled = false
+        handleAction()
     }
 
     override fun onResume() {
         super.onResume()
         reload()
         syncService()
+        handler.removeCallbacks(ticker)
+        handler.post(ticker)
+        if (pendingAdd) {
+            pendingAdd = false
+            pickApp()
+        }
     }
+
+    override fun onPause() {
+        handler.removeCallbacks(ticker)
+        super.onPause()
+    }
+
+    private fun handleAction() {
+        if (actionHandled) return
+        val action = intent?.action ?: return
+        actionHandled = true
+        when (action) {
+            ActionReceiver.ACTION_TOGGLE -> {
+                store.paused = !store.paused
+                ActionReceiver.refreshService(this)
+                KeepOnWidget.update(this, store)
+                finish()
+            }
+            ActionReceiver.ACTION_ADD -> pendingAdd = true
+        }
+    }
+
+    // ---------- 外观基元 ----------
 
     private fun dp(value: Float): Int =
         TypedValue.applyDimension(
             TypedValue.COMPLEX_UNIT_DIP, value, resources.displayMetrics
         ).toInt()
 
-    private fun label(text: String, sizeSp: Float, color: Int, bold: Boolean = false): TextView =
-        TextView(this).apply {
-            this.text = text
-            textSize = sizeSp
-            setTextColor(color)
-            if (bold) typeface = Typeface.DEFAULT_BOLD
+    private fun text(
+        value: String,
+        sizeSp: Float,
+        color: Int,
+        serif: Boolean = false,
+        bold: Boolean = false,
+        mono: Boolean = false
+    ): TextView = TextView(this).apply {
+        text = value
+        textSize = sizeSp
+        setTextColor(color)
+        typeface = when {
+            mono -> Typeface.MONOSPACE
+            serif -> Typeface.create("serif", if (bold) Typeface.BOLD else Typeface.NORMAL)
+            bold -> Typeface.DEFAULT_BOLD
+            else -> Typeface.DEFAULT
         }
+    }
 
-    private fun buildUi(): View {
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#F3F4F8"))
-            setPadding(dp(18f), dp(30f), dp(18f), dp(16f))
+    private fun lightPool(active: Boolean): Drawable = GradientDrawable().apply {
+        shape = GradientDrawable.RECTANGLE
+        gradientType = GradientDrawable.RADIAL_GRADIENT
+        colors = if (active) {
+            intArrayOf(0x4DF2B45C.toInt(), 0x14F2B45C.toInt(), 0x00F2B45C.toInt())
+        } else {
+            intArrayOf(0x26F2B45C.toInt(), 0x0AF2B45C.toInt(), 0x00F2B45C.toInt())
         }
+        setGradientCenter(0.12f, 0.40f)
+        gradientRadius = dp(300f).toFloat()
+        cornerRadius = dp(4f).toFloat()
+        setStroke(dp(1f), if (active) 0x99F2B45C.toInt() else 0x2BF2B45C.toInt())
+    }
 
-        root.addView(label("常亮规则", 24f, Color.parseColor("#111318"), true))
-        root.addView(
-            label("指定应用在前台时自动延长息屏时间，退出后恢复默认。", 13f, Color.parseColor("#6B7280"))
-                .apply { setPadding(0, dp(6f), 0, dp(14f)) }
+    private fun brassButton(): Drawable = GradientDrawable().apply {
+        shape = GradientDrawable.RECTANGLE
+        setColor(BRASS)
+        cornerRadius = dp(3f).toFloat()
+    }
+
+    private fun chipDrawable(selected: Boolean): Drawable = GradientDrawable().apply {
+        shape = GradientDrawable.RECTANGLE
+        cornerRadius = dp(3f).toFloat()
+        if (selected) setColor(BRASS) else {
+            setColor(0x12F2B45C.toInt())
+            setStroke(dp(1f), 0x66F2B45C.toInt())
+        }
+    }
+
+    private fun switchColors(): ColorStateList = ColorStateList(
+        arrayOf(intArrayOf(android.R.attr.state_checked), IntArray(0)),
+        intArrayOf(BRASS, 0xFF6B7D70.toInt())
+    )
+
+    private fun formatMs(ms: Int): String = when {
+        ms == Int.MAX_VALUE -> "∞"
+        ms >= 60000 -> String.format(
+            Locale.CHINA, "%02d:%02d", ms / 60000, (ms % 60000) / 1000
         )
+        else -> String.format(Locale.CHINA, "00:%02d", ms / 1000)
+    }
 
-        statusView = label("", 13f, Color.parseColor("#374151")).apply {
-            setBackgroundColor(Color.WHITE)
-            setPadding(dp(14f), dp(12f), dp(14f), dp(12f))
-            setOnClickListener { showPermissions() }
+    private fun reduceMotion(): Boolean =
+        Settings.Global.getFloat(
+            contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f
+        ) == 0f
+
+    /** 灯光在两张 lightPool 之间做 200ms 交叉淡入；系统关闭动画时直接切换。 */
+    private fun animateLight(view: View, wasLit: Boolean, isLit: Boolean) {
+        val target = lightPool(isLit)
+        if (reduceMotion() || wasLit == isLit) {
+            view.background = target
+            return
         }
-        root.addView(
-            statusView,
-            LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
+        val transition = TransitionDrawable(arrayOf(lightPool(wasLit), target))
+        transition.isCrossFadeEnabled = true
+        view.background = transition
+        transition.startTransition(200)
+    }
+
+    private fun updateRowLighting(previousPkg: String) {
+        for (i in 0 until listView.childCount) {
+            val container = listView.getChildAt(i) as? LinearLayout ?: continue
+            val row = container.getChildAt(0) ?: continue
+            val pkg = row.tag as? String ?: continue
+            val wasLit = !store.paused && pkg == previousPkg
+            val isLit = !store.paused && pkg == store.activePkg
+            if (wasLit != isLit) animateLight(row, wasLit, isLit)
+        }
+    }
+
+    private fun serviceRunning(): Boolean {
+        val manager = getSystemService(ActivityManager::class.java)
+        return manager.getRunningServices(100).any {
+            it.service.className == WatchService::class.java.name
+        }
+    }
+
+    private fun brandLabel(): String {
+        val maker = Build.MANUFACTURER
+        val brand = Build.BRAND
+        return when {
+            maker.equals("Xiaomi", true) || maker.equals("Redmi", true) ||
+                maker.equals("POCO", true) || brand.equals("Xiaomi", true) -> "小米 / 澎湃 OS"
+            maker.equals("HUAWEI", true) -> "华为 / HarmonyOS"
+            maker.equals("samsung", true) -> "三星 / One UI"
+            else -> maker.replaceFirstChar {
+                if (it.isLowerCase()) it.titlecase(Locale.ROOT) else it.toString()
+            }
+        }
+    }
+
+    private fun applyEdgeToEdge() {
+        window.statusBarColor = Color.TRANSPARENT
+        window.navigationBarColor = Color.TRANSPARENT
+        if (Build.VERSION.SDK_INT >= 30) {
+            window.setDecorFitsSystemWindows(false)
+        } else {
+            @Suppress("DEPRECATION")
+            window.decorView.systemUiVisibility =
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+                    View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+                    View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+        }
+        root.setOnApplyWindowInsetsListener { v, insets ->
+            v.setPadding(
+                dp(20f) + insets.systemWindowInsetLeft,
+                dp(26f) + insets.systemWindowInsetTop,
+                dp(20f) + insets.systemWindowInsetRight,
+                dp(16f) + insets.systemWindowInsetBottom
+            )
+            @Suppress("DEPRECATION")
+            insets.consumeSystemWindowInsets()
+        }
+    }
+
+    private fun publishShortcuts() {
+        if (Build.VERSION.SDK_INT < 25) return
+        val manager = getSystemService(ShortcutManager::class.java)
+
+        fun shortcut(
+            id: String, short: String, long: String, icon: Int, action: String
+        ): ShortcutInfo {
+            val intent = Intent(this, MainActivity::class.java).apply {
+                this.action = action
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+            return ShortcutInfo.Builder(this, id)
+                .setShortLabel(short)
+                .setLongLabel(long)
+                .setIcon(Icon.createWithResource(this, icon))
+                .setIntent(intent)
+                .build()
+        }
+
+        manager.setDynamicShortcuts(
+            listOf(
+                shortcut(
+                    "toggle", "暂停常亮", "暂停或恢复按应用常亮",
+                    R.drawable.ic_stat, ActionReceiver.ACTION_TOGGLE
+                ),
+                shortcut(
+                    "add", "添加应用", "添加一条常亮规则",
+                    R.drawable.ic_launcher, ActionReceiver.ACTION_ADD
+                )
             )
         )
+    }
 
-        baseView = label("", 13f, Color.parseColor("#374151")).apply {
-            setBackgroundColor(Color.WHITE)
-            setPadding(dp(14f), dp(12f), dp(14f), dp(12f))
-            setOnClickListener { showBaseTimeout() }
+    // ---------- 首屏 ----------
+
+    private fun buildUi(): View {
+        root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(FELT)
+            setPadding(dp(20f), dp(26f), dp(20f), dp(16f))
         }
-        root.addView(
-            baseView,
-            LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dp(8f) }
-        )
 
-        lastView = label("", 12f, Color.parseColor("#8A8F98")).apply {
-            setPadding(dp(4f), dp(10f), dp(4f), dp(10f))
+        root.addView(text("正在留灯", 26f, PAPER, serif = true, bold = true))
+
+        val statusRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(4f), 0, dp(2f))
+        }
+        lamp = ImageView(this).apply {
+            setImageResource(R.drawable.dot_off)
+            layoutParams = LinearLayout.LayoutParams(dp(12f), dp(12f))
+        }
+        status = text("", 12f, MUTED).apply {
+            minimumHeight = dp(48f)
+            gravity = Gravity.CENTER_VERTICAL
+            setOnClickListener { showPermissions() }
+        }
+        statusRow.addView(lamp)
+        statusRow.addView(
+            status,
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginStart = dp(8f)
+            }
+        )
+        root.addView(statusRow)
+
+        lastView = text("", 11f, 0xFF9DB2A3.toInt()).apply {
+            setPadding(0, 0, 0, dp(14f))
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
         }
         root.addView(lastView)
 
+        heroCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = lightPool(false)
+            setPadding(dp(18f), dp(18f), dp(18f), dp(20f))
+        }
+        heroTitle = text("等待应用", 22f, PAPER, serif = true, bold = true)
+        heroPkg = text("离开规则应用后恢复默认", 11f, MUTED, mono = true)
+        heroNum = text("00:30", 46f, BRASS, serif = true)
+        heroCard.addView(heroTitle)
+        heroCard.addView(
+            heroPkg,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(4f) }
+        )
+        heroCard.addView(
+            heroNum,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(12f) }
+        )
+        root.addView(
+            heroCard,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(12f) }
+        )
+
+        root.addView(text("规则", 11f, MUTED))
+        emptyView = text("还没有规则\n点下面的按钮，添加第一个应用", 14f, MUTED).apply {
+            gravity = Gravity.CENTER
+            visibility = View.GONE
+        }
+        root.addView(
+            emptyView,
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+        )
+
         listView = ListView(this).apply {
-            divider = null
-            dividerHeight = 0
+            divider = ColorDrawable(0x18F2B45C.toInt())
+            dividerHeight = dp(1f)
+            cacheColorHint = Color.TRANSPARENT
             setSelector(android.R.color.transparent)
         }
         adapter = RuleAdapter()
@@ -125,23 +399,55 @@ class MainActivity : Activity() {
             listView,
             LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
-            ).apply { topMargin = dp(2f) }
+            ).apply { topMargin = dp(6f) }
         )
 
-        val add = Button(this).apply {
-            text = "＋ 添加应用"
-            isAllCaps = false
-            textSize = 15f
+        root.addView(
+            View(this).apply {
+                setBackgroundColor(0x40F2B45C.toInt())
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(1f)
+                )
+            }
+        )
+
+        baseView = text("", 13f, MUTED).apply {
+            minimumHeight = dp(48f)
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(8f), 0, dp(8f))
+            setOnClickListener { showBaseTimeout() }
+        }
+        root.addView(baseView)
+
+        val add = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            background = brassButton()
+            minimumHeight = dp(52f)
             setOnClickListener { pickApp() }
+            addView(
+                ImageView(this@MainActivity).apply { setImageResource(R.drawable.ic_add) },
+                LinearLayout.LayoutParams(dp(20f), dp(20f))
+            )
+            addView(
+                text("添加应用", 15f, FELT, bold = true),
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { marginStart = dp(8f) }
+            )
         }
         root.addView(
             add,
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(50f))
-                .apply { topMargin = dp(12f) }
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(52f)
+            ).apply { topMargin = dp(6f) }
         )
 
         return root
     }
+
+    // ---------- 状态 ----------
 
     private fun hasUsageAccess(): Boolean {
         val aom = getSystemService(AppOpsManager::class.java)
@@ -159,24 +465,63 @@ class MainActivity : Activity() {
             PackageManager.PERMISSION_GRANTED
     }
 
-    private fun statusText(): String =
-        "使用情况 ${if (hasUsageAccess()) "✓" else "✗"}" +
-            "     修改设置 ${if (Settings.System.canWrite(this)) "✓" else "✗"}" +
-            "     通知 ${if (hasNotifPermission()) "✓" else "✗"}\n" +
-            "点击这里检查或修复权限"
+    private fun baseText(): String =
+        "离开后恢复 ${formatMs(store.baseTimeout)}   （点击修改）"
 
-    private fun baseText(): String {
-        val ms = store.baseTimeout
-        val value = if (ms % 60000 == 0) "${ms / 60000} 分钟" else "${ms / 1000} 秒"
-        return "离开规则应用后恢复为：$value   （点击修改）"
+    private fun reloadStatus() {
+        val rule = rules.firstOrNull { it.pkg == store.activePkg && it.enabled }
+        val lit = store.widgetLit && !store.paused
+
+        lamp.setImageResource(if (lit) R.drawable.dot_on else R.drawable.dot_off)
+        val permissionMissing = !hasUsageAccess() ||
+            !Settings.System.canWrite(this) ||
+            !hasNotifPermission()
+        status.text = when {
+            store.paused -> "已暂停 · 点通知栏或小组件恢复"
+            permissionMissing -> "权限待处理 · 点这里检查"
+            lit && rule != null -> "生效中 · ${rule.label} · ${rule.minutesText()}"
+            !serviceRunning() -> "后台服务未运行 · 点这里查看设置"
+            else -> "待命 · 后台服务运行中"
+        }
+        lastView.text = "最近：${store.last}"
+
+        heroTitle.text = when {
+            store.paused -> "常亮已暂停"
+            lit && rule != null -> rule.label
+            else -> "等待应用"
+        }
+        heroPkg.typeface = if (lit && rule != null) Typeface.MONOSPACE else Typeface.DEFAULT
+        heroPkg.text = when {
+            lit && rule != null -> store.activePkg
+            store.paused -> "监控已暂停，息屏恢复默认"
+            else -> "离开规则应用后恢复默认"
+        }
+        val ms = if (lit && rule != null) {
+            if (rule.minutes == RuleStore.NEVER) Int.MAX_VALUE else rule.minutes * 60_000
+        } else {
+            store.baseTimeout
+        }
+        heroNum.text = formatMs(ms)
+
+        if (lit != lastLit) {
+            animateLight(heroCard, lastLit, lit)
+            lastLit = lit
+        }
+        if (store.activePkg != lastActivePkg) {
+            val previous = lastActivePkg ?: ""
+            lastActivePkg = store.activePkg
+            updateRowLighting(previous)
+        }
     }
 
     private fun reload() {
         rules = store.rules().toMutableList()
         adapter.notifyDataSetChanged()
-        statusView.text = statusText()
         baseView.text = baseText()
-        lastView.text = "最近：${store.last}"
+        val empty = rules.isEmpty()
+        listView.visibility = if (empty) View.GONE else View.VISIBLE
+        emptyView.visibility = if (empty) View.VISIBLE else View.GONE
+        reloadStatus()
     }
 
     private fun syncService() {
@@ -189,10 +534,15 @@ class MainActivity : Activity() {
         }
     }
 
+    // ---------- 交互 ----------
+
     private fun showPermissions() {
-        val items = arrayOf("允许「使用情况访问」", "允许「修改系统设置」", "允许通知")
+        val items = arrayOf(
+            "允许「使用情况访问」", "允许「修改系统设置」", "允许通知",
+            "后台设置说明 · ${brandLabel()}"
+        )
         AlertDialog.Builder(this)
-            .setTitle("权限")
+            .setTitle("权限与后台")
             .setItems(items) { _, which ->
                 when (which) {
                     0 -> startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
@@ -202,21 +552,33 @@ class MainActivity : Activity() {
                             Uri.parse("package:$packageName")
                         )
                     )
-                    else -> {
-                        if (Build.VERSION.SDK_INT >= 33) {
-                            requestPermissions(
-                                arrayOf("android.permission.POST_NOTIFICATIONS"), 1
-                            )
-                        } else {
-                            startActivity(
-                                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                                    .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
-                            )
-                        }
+                    2 -> if (Build.VERSION.SDK_INT >= 33) {
+                        requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 1)
+                    } else {
+                        startActivity(
+                            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                        )
                     }
+                    else -> showXiaomiHint()
                 }
             }
             .setNegativeButton("关闭", null)
+            .show()
+    }
+
+    private fun showXiaomiHint() {
+        val brand = brandLabel()
+        val steps = if (brand.startsWith("小米")) {
+            "$brand：设置 → 应用设置 → 应用管理 → 常亮规则\n" +
+                "· 省电策略 → 无限制\n· 自启动 → 允许"
+        } else {
+            "$brand：进入系统设置找到本应用，关闭省电限制，允许后台运行与自启动。"
+        }
+        AlertDialog.Builder(this)
+            .setTitle("后台不被冻结 · $brand")
+            .setMessage("$steps\n\n未加入白名单时，前台服务可能在数秒后被系统冻结。")
+            .setPositiveButton("知道了", null)
             .show()
     }
 
@@ -224,9 +586,10 @@ class MainActivity : Activity() {
         val values = intArrayOf(15000, 30000, 60000, 120000, 300000)
         val labels = arrayOf("15 秒", "30 秒", "1 分钟", "2 分钟", "5 分钟")
         AlertDialog.Builder(this)
-            .setTitle("离开后恢复为")
+            .setTitle("离开规则应用后恢复为")
             .setItems(labels) { _, which ->
                 store.baseTimeout = values[which]
+                appliedReset()
                 reload()
                 syncService()
             }
@@ -234,23 +597,10 @@ class MainActivity : Activity() {
             .show()
     }
 
-    private fun showDurationDialog(rule: RuleStore.Rule) {
-        val values = intArrayOf(5, 10, 15, 30, 60, RuleStore.NEVER)
-        val labels = arrayOf("5 分钟", "10 分钟", "15 分钟", "30 分钟", "1 小时", "永不熄灭", "删除这条规则")
-        AlertDialog.Builder(this)
-            .setTitle(rule.label)
-            .setItems(labels) { _, which ->
-                if (which == labels.size - 1) {
-                    rules.removeAll { it.pkg == rule.pkg }
-                } else {
-                    rule.minutes = values[which]
-                }
-                store.save(rules)
-                reload()
-                syncService()
-            }
-            .setNegativeButton("取消", null)
-            .show()
+    private fun appliedReset() {
+        lastActivePkg = null
+        // 让服务按新的基准值重新写一次
+        ActionReceiver.refreshService(this)
     }
 
     private data class AppEntry(val label: String, val pkg: String) {
@@ -290,7 +640,10 @@ class MainActivity : Activity() {
         val lv = ListView(this).apply { adapter = listAdapter }
         box.addView(
             lv,
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(420f))
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                dp(420f)
+            )
         )
 
         val dialog = AlertDialog.Builder(this)
@@ -318,7 +671,6 @@ class MainActivity : Activity() {
             addRule(filtered[position])
             dialog.dismiss()
         }
-
         dialog.show()
     }
 
@@ -333,6 +685,12 @@ class MainActivity : Activity() {
         syncService()
     }
 
+    private fun iconFor(pkg: String): Drawable = try {
+        packageManager.getApplicationIcon(pkg)
+    } catch (e: Exception) {
+        resources.getDrawable(android.R.drawable.sym_def_app_icon, null)
+    }
+
     private inner class RuleAdapter : BaseAdapter() {
         override fun getCount(): Int = rules.size
         override fun getItem(position: Int): Any = rules[position]
@@ -340,53 +698,149 @@ class MainActivity : Activity() {
 
         override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
             val rule = rules[position]
+            val active = !store.paused && rule.enabled && rule.pkg == store.activePkg
+            val container = LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.VERTICAL
+            }
 
             val row = LinearLayout(this@MainActivity).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(14f), dp(12f), dp(10f), dp(12f))
-                setBackgroundColor(Color.WHITE)
+                minimumHeight = dp(58f)
+                setPadding(dp(12f), dp(10f), dp(12f), dp(10f))
+                background = lightPool(active)
+                tag = rule.pkg
             }
+            row.addView(
+                ImageView(this@MainActivity).apply {
+                    layoutParams = LinearLayout.LayoutParams(dp(36f), dp(36f))
+                    setImageDrawable(iconFor(rule.pkg))
+                }
+            )
 
-            val texts = LinearLayout(this@MainActivity).apply {
+            val meta = LinearLayout(this@MainActivity).apply {
                 orientation = LinearLayout.VERTICAL
             }
             row.addView(
-                texts,
-                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                meta,
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginStart = dp(12f)
+                }
             )
-            texts.addView(label(rule.label, 16f, Color.parseColor("#111318"), true))
-            texts.addView(
-                label(
-                    "常亮 ${rule.minutesText()} · ${rule.pkg}",
-                    12f,
-                    Color.parseColor("#6B7280")
-                ).apply { setPadding(0, dp(3f), 0, 0) }
+            meta.addView(text(rule.label, 15f, if (active) PAPER else MUTED, bold = true))
+            meta.addView(
+                text(rule.pkg, 10f, MUTED, mono = true).apply {
+                    maxLines = 1
+                    ellipsize = TextUtils.TruncateAt.END
+                }
             )
+
+            row.addView(text(rule.minutesText(), 16f, if (active) BRASS else PAPER, serif = true))
 
             val toggle = Switch(this@MainActivity).apply {
                 isChecked = rule.enabled
+                thumbTintList = switchColors()
+                trackTintList = switchColors()
+                minimumHeight = dp(48f)
                 setOnCheckedChangeListener { _, checked ->
                     rule.enabled = checked
                     store.save(rules)
                     syncService()
+                    reloadStatus()
                 }
             }
-            row.addView(toggle)
+            row.addView(
+                toggle,
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { marginStart = dp(8f) }
+            )
+            row.setOnClickListener {
+                expandedPkg = if (expandedPkg == rule.pkg) null else rule.pkg
+                notifyDataSetChanged()
+            }
+            container.addView(row)
 
-            row.setOnClickListener { showDurationDialog(rule) }
+            if (expandedPkg == rule.pkg) {
+                val panel = LinearLayout(this@MainActivity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(12f), dp(4f), dp(12f), dp(12f))
+                }
+                val rows = listOf(
+                    LinearLayout(this@MainActivity).apply { orientation = LinearLayout.HORIZONTAL },
+                    LinearLayout(this@MainActivity).apply { orientation = LinearLayout.HORIZONTAL }
+                )
 
-            return LinearLayout(this@MainActivity).apply {
-                setPadding(0, 0, 0, dp(1f))
-                setBackgroundColor(Color.parseColor("#E5E7EB"))
-                addView(
-                    row,
+                fun chip(value: Int): TextView {
+                    val chipLabel = if (value == RuleStore.NEVER) "永不" else "$value 分"
+                    return text(
+                        chipLabel, 12f,
+                        if (rule.minutes == value) FELT else PAPER,
+                        bold = true
+                    ).apply {
+                        background = chipDrawable(rule.minutes == value)
+                        gravity = Gravity.CENTER
+                        minimumHeight = dp(48f)
+                        setPadding(dp(8f), 0, dp(8f), 0)
+                        setOnClickListener {
+                            rule.minutes = value
+                            expandedPkg = null
+                            store.save(rules)
+                            notifyDataSetChanged()
+                            reloadStatus()
+                            appliedReset()
+                        }
+                    }
+                }
+
+                listOf(5, 10, 15, 30).forEach { value ->
+                    rows[0].addView(
+                        chip(value),
+                        LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.WRAP_CONTENT, dp(48f)
+                        ).apply { marginEnd = dp(6f) }
+                    )
+                }
+                listOf(60, RuleStore.NEVER).forEach { value ->
+                    rows[1].addView(
+                        chip(value),
+                        LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.WRAP_CONTENT, dp(48f)
+                        ).apply { marginEnd = dp(6f) }
+                    )
+                }
+                val delete = text("删除", 12f, 0xFFE08A7A.toInt(), bold = true).apply {
+                    gravity = Gravity.CENTER
+                    minimumHeight = dp(48f)
+                    setPadding(dp(8f), 0, dp(8f), 0)
+                    setOnClickListener {
+                        rules.removeAll { it.pkg == rule.pkg }
+                        expandedPkg = null
+                        store.save(rules)
+                        notifyDataSetChanged()
+                        reload()
+                        syncService()
+                    }
+                }
+                rows[1].addView(
+                    delete,
                     LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT
+                        ViewGroup.LayoutParams.WRAP_CONTENT, dp(48f)
                     )
                 )
+                rows.forEach { panel.addView(it) }
+                container.addView(panel)
             }
+
+            return container
         }
+    }
+
+    companion object {
+        private const val FELT = 0xFF1E3A32.toInt()
+        private const val PAPER = 0xFFF6F0E3.toInt()
+        private const val BRASS = 0xFFF2B45C.toInt()
+        private const val MUTED = 0xFFB7C3B8.toInt()
     }
 }

@@ -59,7 +59,19 @@ class WatchService : Service() {
         Log.d(TAG, "service started")
     }
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_REFRESH) {
+            appliedSig = ""
+            getSystemService(NotificationManager::class.java)
+                .notify(
+                    NOTIF_ID,
+                    buildNotification(
+                        if (store.paused) "已暂停，息屏恢复默认" else "正在监控前台应用，按规则切换息屏时间"
+                    )
+                )
+        }
+        return START_STICKY
+    }
 
     override fun onDestroy() {
         handler.removeCallbacks(tick)
@@ -87,12 +99,22 @@ class WatchService : Service() {
             this, 0, open,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        val toggle = PendingIntent.getBroadcast(
+            this, 1,
+            Intent(this, ActionReceiver::class.java).setAction(ActionReceiver.ACTION_TOGGLE),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
         return Notification.Builder(this, CHANNEL_ID)
             .setContentTitle("常亮规则运行中")
             .setContentText(text)
             .setSmallIcon(R.drawable.ic_stat)
             .setOngoing(true)
             .setContentIntent(pending)
+            .addAction(
+                if (store.paused) R.drawable.ic_play else R.drawable.ic_pause,
+                if (store.paused) "恢复" else "暂停",
+                toggle
+            )
             .build()
     }
 
@@ -132,21 +154,23 @@ class WatchService : Service() {
 
     private fun evaluate() {
         val fg = foregroundPkg()
-        val rule = store.find(fg)
-
-        val want = if (rule != null) {
-            if (rule.minutes == RuleStore.NEVER) Int.MAX_VALUE else rule.minutes * 60_000
-        } else {
-            store.baseTimeout
+        val rule = if (store.paused) null else store.find(fg)
+        val want = when {
+            store.paused || rule == null -> store.baseTimeout
+            rule.minutes == RuleStore.NEVER -> Int.MAX_VALUE
+            else -> rule.minutes * 60_000
         }
 
-        val sig = "$fg|$want|${rule?.label ?: ""}"
+        val sig = "${store.paused}|$fg|$want|${rule?.label ?: ""}"
         if (sig == appliedSig) return
 
-        Log.d(TAG, "apply fg=$fg want=$want previous=$appliedSig")
+        Log.d(TAG, "apply fg=$fg want=$want paused=${store.paused} previous=$appliedSig")
 
         if (!Settings.System.canWrite(this)) {
             store.last = "缺少「修改系统设置」权限，无法切换"
+            store.widgetTitle = "权限待处理"
+            store.widgetSub = "打开应用检查权限"
+            store.widgetLit = false
             return
         }
 
@@ -166,12 +190,30 @@ class WatchService : Service() {
         appliedSig = sig
 
         val time = SimpleDateFormat("HH:mm:ss", Locale.CHINA).format(Date())
-        val action = when {
-            rule != null -> "开启常亮：${rule.label}（${rule.minutesText()}）"
-            fg.isEmpty() -> "恢复默认：${store.baseTimeout / 1000} 秒"
-            else -> "恢复默认：${store.baseTimeout / 1000} 秒（当前 $fg）"
+        when {
+            store.paused -> {
+                store.last = "$time  已暂停：恢复 ${store.baseTimeout / 1000} 秒"
+                store.widgetTitle = "已暂停"
+                store.widgetSub = "点按恢复常亮"
+                store.widgetLit = false
+                store.activePkg = ""
+            }
+            rule != null -> {
+                store.last = "$time  开启常亮：${rule.label}（${rule.minutesText()}）"
+                store.widgetTitle = rule.label
+                store.widgetSub = "常亮 ${rule.minutesText()}"
+                store.widgetLit = true
+                store.activePkg = fg
+            }
+            else -> {
+                store.last = "$time  恢复默认：${store.baseTimeout / 1000} 秒"
+                store.widgetTitle = "等待应用"
+                store.widgetSub = "已恢复 ${store.baseTimeout / 1000} 秒"
+                store.widgetLit = false
+                store.activePkg = ""
+            }
         }
-        store.last = "$time  $action"
+        KeepOnWidget.update(this, store)
     }
 
     companion object {
@@ -179,5 +221,6 @@ class WatchService : Service() {
         private const val CHANNEL_ID = "keepon"
         private const val NOTIF_ID = 1
         private const val POLL_MS = 1200L
+        const val ACTION_REFRESH = "dev.yet.keepon.REFRESH"
     }
 }
