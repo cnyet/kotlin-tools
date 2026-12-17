@@ -123,7 +123,7 @@ class WatchService : Service() {
     }
 
     private fun buildNotification(text: String): Notification {
-        val open = Intent(this, MainActivity::class.java)
+        val open = Intent(this, KeepOnActivity::class.java)
         val pending = PendingIntent.getActivity(
             this, 0, open,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE

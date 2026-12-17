@@ -5,7 +5,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 ADB="${ADB:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}/platform-tools/adb}"
 PKG="dev.yet.keepon"
-APK="${1:-$ROOT/build/keepon.apk}"
+APK="${1:-$ROOT/build/toolbox.apk}"
 
 if [ ! -f "$APK" ]; then
     echo "未找到 $APK，先执行构建"
@@ -29,12 +29,12 @@ echo "==> 授权"
 "$ADB" shell dumpsys deviceidle whitelist +"$PKG" >/dev/null
 
 echo "==> 启动"
-"$ADB" shell am start -n "$PKG"/.MainActivity
+"$ADB" shell am start -n "$PKG"/.ToolboxActivity
 
 cat <<'EOF'
 
 安装完成。小米 / 澎湃 OS 还需要在手机上确认两项（否则后台会被冻结）：
-  设置 → 应用设置 → 应用管理 → 常亮规则
+  设置 → 应用设置 → 应用管理 → 工具箱
     · 省电策略 → 无限制
     · 自启动   → 允许
 EOF

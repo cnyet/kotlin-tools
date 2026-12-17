@@ -15,7 +15,7 @@ class ActionReceiver : BroadcastReceiver() {
         when (intent.action) {
             ACTION_TOGGLE -> toggle(context)
             ACTION_ADD, ACTION_OPEN -> {
-                val open = Intent(context, MainActivity::class.java).apply {
+                val open = Intent(context, KeepOnActivity::class.java).apply {
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
                     action = intent.action
                 }

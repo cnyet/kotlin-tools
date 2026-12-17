@@ -16,17 +16,24 @@ Android 的息屏时间 `Settings.System.SCREEN_OFF_TIMEOUT` 是**全局**设置
 
 仓库按「多工具」布局组织，大家具也共享构建脚本：
 
-- `apps/keepon/` —— 常亮规则模块（Kotlin），自带 `version.properties`
-- `scripts/build-apk.sh [模块]` —— 按模块出包，产物 `build/<模块>.apk`
+- `apps/toolbox/` —— 工具箱模块（Kotlin），一个 APK 内通过 `ToolCatalog` 注册多个工具；当前包含常亮规则，自带 `version.properties`
+- `scripts/build-apk.sh [模块]` —— 按模块出包，产物 `build/<模块>.apk`（默认 `toolbox`）
 - 同一份代码同时支持 Gradle 与免 Gradle 脚本构建
 - 脚本链路：aapt2 → javac（生成 `R.java`）→ kotlinc → d8（连同 kotlin-stdlib）→ zipalign → apksigner
 
 ## 组件
 
 ```
+┌──────────────────────────────┐
+│  ToolboxActivity (launcher)   │  首页书架：按类别渲染 ToolCatalog.grouped()
+│  · 只渲染有工具的类别          │
+│  · 卡片状态来自 RuleStore      │
+└──────────────┬───────────────┘
+               │ 点击卡片启动 tool.launch(ctx)
+               ▼
 ┌─────────────────┐     读取规则      ┌──────────────────┐
-│  MainActivity    │ ───────────────▶ │   RuleStore       │
-│  (规则管理 UI)    │ ◀─────────────── │  (SharedPreferences│
+│  KeepOnActivity  │ ───────────────▶ │   RuleStore       │
+│  (常亮规则管理 UI)│ ◀─────────────── │  (SharedPreferences│
 └────────┬────────┘     写入规则      │   + JSON)          │
          │ start/stop                  └────────┬──────────┘
          ▼                                      │ 读取
@@ -41,6 +48,15 @@ Android 的息屏时间 `Settings.System.SCREEN_OFF_TIMEOUT` 是**全局**设置
 │  BootReceiver    │
 └─────────────────┘
 ```
+
+### 工具箱与工具注册表
+
+`ToolboxActivity` 是 launcher 入口，只负责陈列与跳转；常亮规则是 `KeepOnActivity` 这个普通工具页。
+`ToolCatalog.tools` 是编译期注册表：每条 `Tool(id, title, summary, category, iconRes, launch, status, lit)`。
+首页按 `ToolCategory.order` 排序并用 `groupBy` 分组，空类别自动隐藏；`status` 返回卡片上的实时短语，
+`lit` 决定该短语是否用黄铜色点亮。`Shortcuts` 把桌面长按快捷方式发布在工具箱应用上，目标统一为
+`KeepOnActivity`（动作仍由 `ActionReceiver` 处理）。打开工具箱时会在权限齐全且未暂停时补拉一次
+`WatchService`，避免被系统回收后必须进入工具页才能恢复。
 
 ### 前台应用检测
 
@@ -96,4 +112,4 @@ Android 的息屏时间 `Settings.System.SCREEN_OFF_TIMEOUT` 是**全局**设置
 - 规则增加条件（充电时 / 时间段 / 指定 Wi-Fi）
 - 增加「亮度」「旋转」「勿扰」等动作，向轻量自动化工具演进
 - 用无障碍服务替换轮询，换取更低延迟与更强保活
-- 新工具按 `apps/<name>/` + `version.properties` 约定平级新增，脚本无需改动
+- 新工具优先加进 `ToolCatalog`（新类别加到 `ToolCategory`）；若未来出现独立应用，再按 `apps/<name>/` + `version.properties` 约定平级新增模块，脚本无需改动

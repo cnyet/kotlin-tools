@@ -8,15 +8,12 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.content.pm.ShortcutInfo
-import android.content.pm.ShortcutManager
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.Icon
 import android.graphics.drawable.TransitionDrawable
 import android.net.Uri
 import android.os.Build
@@ -45,7 +42,7 @@ import android.widget.Toast
 import java.util.Locale
 
 /** 夜间阅览桌：规则是桌面上的活页，生效的那条被一盏台灯照着。 */
-class MainActivity : Activity() {
+class KeepOnActivity : Activity() {
 
     private lateinit var store: RuleStore
     private var rules: MutableList<RuleStore.Rule> = mutableListOf()
@@ -87,7 +84,7 @@ class MainActivity : Activity() {
         }
         setContentView(buildUi())
         applyEdgeToEdge()
-        publishShortcuts()
+        Shortcuts.publish(this)
         handleAction()
     }
 
@@ -270,39 +267,6 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun publishShortcuts() {
-        if (Build.VERSION.SDK_INT < 25) return
-        val manager = getSystemService(ShortcutManager::class.java)
-
-        fun shortcut(
-            id: String, short: String, long: String, icon: Int, action: String
-        ): ShortcutInfo {
-            val intent = Intent(this, MainActivity::class.java).apply {
-                this.action = action
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            }
-            return ShortcutInfo.Builder(this, id)
-                .setShortLabel(short)
-                .setLongLabel(long)
-                .setIcon(Icon.createWithResource(this, icon))
-                .setIntent(intent)
-                .build()
-        }
-
-        manager.setDynamicShortcuts(
-            listOf(
-                shortcut(
-                    "toggle", "暂停常亮", "暂停或恢复按应用常亮",
-                    R.drawable.ic_stat, ActionReceiver.ACTION_TOGGLE
-                ),
-                shortcut(
-                    "add", "添加应用", "添加一条常亮规则",
-                    R.drawable.ic_launcher, ActionReceiver.ACTION_ADD
-                )
-            )
-        )
-    }
-
     // ---------- 首屏 ----------
 
     private fun buildUi(): View {
@@ -426,7 +390,7 @@ class MainActivity : Activity() {
             minimumHeight = dp(52f)
             setOnClickListener { pickApp() }
             addView(
-                ImageView(this@MainActivity).apply { setImageResource(R.drawable.ic_add) },
+                ImageView(this@KeepOnActivity).apply { setImageResource(R.drawable.ic_add) },
                 LinearLayout.LayoutParams(dp(20f), dp(20f))
             )
             addView(
@@ -578,7 +542,7 @@ class MainActivity : Activity() {
     private fun showXiaomiHint() {
         val brand = brandLabel()
         val steps = if (brand.startsWith("小米")) {
-            "$brand：设置 → 应用设置 → 应用管理 → 常亮规则\n" +
+            "$brand：设置 → 应用设置 → 应用管理 → 工具箱\n" +
                 "· 省电策略 → 无限制\n· 自启动 → 允许"
         } else {
             "$brand：进入系统设置找到本应用，关闭省电限制，允许后台运行与自启动。"
@@ -707,11 +671,11 @@ class MainActivity : Activity() {
         override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
             val rule = rules[position]
             val active = !store.paused && rule.enabled && rule.pkg == store.activePkg
-            val container = LinearLayout(this@MainActivity).apply {
+            val container = LinearLayout(this@KeepOnActivity).apply {
                 orientation = LinearLayout.VERTICAL
             }
 
-            val row = LinearLayout(this@MainActivity).apply {
+            val row = LinearLayout(this@KeepOnActivity).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 minimumHeight = dp(58f)
@@ -720,13 +684,13 @@ class MainActivity : Activity() {
                 tag = rule.pkg
             }
             row.addView(
-                ImageView(this@MainActivity).apply {
+                ImageView(this@KeepOnActivity).apply {
                     layoutParams = LinearLayout.LayoutParams(dp(36f), dp(36f))
                     setImageDrawable(iconFor(rule.pkg))
                 }
             )
 
-            val meta = LinearLayout(this@MainActivity).apply {
+            val meta = LinearLayout(this@KeepOnActivity).apply {
                 orientation = LinearLayout.VERTICAL
             }
             row.addView(
@@ -745,7 +709,7 @@ class MainActivity : Activity() {
 
             row.addView(text(rule.minutesText(), 16f, if (active) BRASS else PAPER, serif = true))
 
-            val toggle = Switch(this@MainActivity).apply {
+            val toggle = Switch(this@KeepOnActivity).apply {
                 isChecked = rule.enabled
                 thumbTintList = switchColors()
                 trackTintList = switchColors()
@@ -771,13 +735,13 @@ class MainActivity : Activity() {
             container.addView(row)
 
             if (expandedPkg == rule.pkg) {
-                val panel = LinearLayout(this@MainActivity).apply {
+                val panel = LinearLayout(this@KeepOnActivity).apply {
                     orientation = LinearLayout.VERTICAL
                     setPadding(dp(12f), dp(4f), dp(12f), dp(12f))
                 }
                 val rows = listOf(
-                    LinearLayout(this@MainActivity).apply { orientation = LinearLayout.HORIZONTAL },
-                    LinearLayout(this@MainActivity).apply { orientation = LinearLayout.HORIZONTAL }
+                    LinearLayout(this@KeepOnActivity).apply { orientation = LinearLayout.HORIZONTAL },
+                    LinearLayout(this@KeepOnActivity).apply { orientation = LinearLayout.HORIZONTAL }
                 )
 
                 fun chip(value: Int): TextView {

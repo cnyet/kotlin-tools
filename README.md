@@ -1,9 +1,26 @@
 # kotlin-tools
 
-个人 Android 小工具集（Kotlin）。当前包含一个工具：**常亮规则 KeepOn**
-（模块 `apps/keepon/`，应用 ID `dev.yet.keepon`）。
+个人 Android 工具箱（Kotlin）：应用「**工具箱**」是一个工具集合，首页按类别把工具摆在书架上。
+当前上架 1 个工具：**常亮规则 KeepOn**。
 
-多模块布局，后续工具按 `apps/<name>/` 平级新增，脚本通过模块名参数复用。
+- 桌面名称：工具箱
+- 模块：`apps/toolbox/`
+- 应用 ID：`dev.yet.keepon`（沿用初版，升级不丢规则、权限授权与快捷方式）
+
+---
+
+## 工具箱首页
+
+首页是一个按类别分层的书架：每个类别是一层黄铜搁板，工具以卡片立在搁板上，只显示已有工具的类别。
+当前只有「屏幕与显示 → 常亮规则」，卡片上实时显示该工具的状态（`待命` / `生效中 · 应用名` / `已暂停`），点击进入工具页。
+
+新增工具时不需要改首页布局：
+
+1. 在 `apps/toolbox/src/main/kotlin/dev/yet/keepon/ToolCatalog.kt` 的 `ToolCatalog.tools` 里加一条 `Tool`（id、标题、一句话说明、类别、图标、启动 Intent，可选 `status` / `lit`）
+2. 如需新类别，在 `ToolCategory` 枚举里加一项和排序值
+3. 重新构建；首页会自动按类别上架并只渲染有工具的类别
+
+工具目录是编译进 APK 的代码注册表，不引入动态加载或第三方依赖。
 
 ---
 
@@ -22,7 +39,7 @@ Android 系统没有「只让某个 App 常亮」的开关，第三方应用也�
 - 前台服务常驻 + 开机自启（`BOOT_COMPLETED`）
 - 三种快捷入口：桌面长按快捷方式、通知栏暂停/恢复（暂停即停服务并移除通知）、桌面小组件
 - 当前状态、最近一次动作与失效原因在首屏就地可见
-- 无第三方依赖，APK 约 705 KB（含 Kotlin 标准库）
+- 无第三方依赖，APK 约 718 KB（含 Kotlin 标准库）
 
 ## 快速开始
 
@@ -38,7 +55,7 @@ Android 系统没有「只让某个 App 常亮」的开关，第三方应用也�
 - 手机：Android 10+（minSdk 29），开启 USB 调试
 
 ```bash
-# 1. 构建（不需要 Gradle）；默认模块 keepon
+# 1. 构建（不需要 Gradle）；默认模块 toolbox，产物 build/toolbox.apk
 ./scripts/build-apk.sh
 
 # 2. 安装 + 一次性授权 + 启动
@@ -48,7 +65,7 @@ Android 系统没有「只让某个 App 常亮」的开关，第三方应用也�
 ./scripts/logs.sh
 ```
 
-也可以直接用 Android Studio 打开仓库根目录，Gradle 工程包含 `:apps:keepon` 模块。
+也可以直接用 Android Studio 打开仓库根目录，Gradle 工程包含 `:apps:toolbox` 模块。
 
 `install.sh` 会执行：
 
@@ -65,7 +82,7 @@ Android 系统没有「只让某个 App 常亮」的开关，第三方应用也�
 安装后务必在手机上设置：
 
 ```
-设置 → 应用设置 → 应用管理 → 常亮规则
+设置 → 应用设置 → 应用管理 → 工具箱
   · 省电策略 → 无限制
   · 自启动   → 允许
 ```
@@ -78,30 +95,33 @@ adb shell 'cmd smartpower appstate | grep -A2 "dev.yet.keepon("'
 
 ## 使用
 
-1. 打开应用，状态灯下方的「最近」一行会显示最近一次动作或出错原因
+1. 打开「工具箱」，在书架上点「常亮规则」进入工具页；页面状态灯下方会显示最近一次动作或出错原因
 2. 点「添加应用」，搜索或选择目标应用（如「咕噜口语」）
 3. 点击规则行就地展开时长选项；右侧开关可临时停用
 4. 点「离开后恢复」修改默认息屏时间
-5. 长按桌面图标可添加「暂停常亮 / 添加应用」快捷方式；通知栏有暂停/恢复按钮；桌面小组件显示当前状态并可一键启停
+5. 长按「工具箱」桌面图标可添加「暂停常亮 / 添加应用」快捷方式；通知栏有暂停/恢复按钮；桌面小组件显示当前状态并可一键启停
 
 ## 目录结构
 
 ```
 kotlin-tools/
 ├── apps/
-│   └── keepon/                        # 模块：常亮规则
+│   └── toolbox/                       # 模块：工具箱（内含常亮规则工具）
 │       ├── build.gradle.kts
 │       ├── version.properties         # 模块版本号唯一来源
 │       └── src/main/
 │           ├── AndroidManifest.xml
 │           ├── kotlin/dev/yet/keepon/
-│           │   ├── MainActivity.kt    # 界面：暖光首屏、规则列表、应用选择、权限引导
+│           │   ├── ToolboxActivity.kt # 工具箱首页：分类书架
+│           │   ├── ToolCatalog.kt     # 工具与分类注册表
+│           │   ├── KeepOnActivity.kt  # 常亮规则工具页（暖光首屏、规则列表、权限引导）
+│           │   ├── Shortcuts.kt       # 桌面长按快捷方式
 │           │   ├── RuleStore.kt       # SharedPreferences + JSON 规则存储
 │           │   ├── WatchService.kt    # 前台服务：轮询前台应用并切换超时
 │           │   ├── ActionReceiver.kt  # 通知 / 快捷方式 / 小组件动作
 │           │   ├── KeepOnWidget.kt    # 桌面小组件
 │           │   └── BootReceiver.kt    # 开机 / 应用更新后拉起服务
-│           └── res/                   # 图标、小组件布局、主题与颜色
+│           └── res/                   # 自适应图标、工具图标、小组件布局、主题与颜色
 ├── scripts/
 │   ├── build-apk.sh                   # 无 Gradle 构建（kotlinc + d8）
 │   ├── install.sh                     # 安装 + 授权
@@ -110,12 +130,13 @@ kotlin-tools/
 ├── PRODUCT.md                         # 产品事实（impeccable）
 ├── DESIGN.md                          # 视觉系统：阅览室台灯（impeccable）
 ├── build.gradle.kts                   # 根工程（插件版本）
-├── settings.gradle.kts                # include(":apps:keepon")
+├── settings.gradle.kts                # include(":apps:toolbox")
 └── CHANGELOG.md
 ```
 
 > `build-apk.sh` 的模块名参数对应 `apps/` 下的目录：
-> `./scripts/build-apk.sh keepon`，产物为 `build/keepon.apk`。
+> `./scripts/build-apk.sh toolbox`，产物为 `build/toolbox.apk`。
+> 工具箱内的新工具通过 `ToolCatalog.kt` 注册；若未来出现独立应用，再按 `apps/<name>/` 平级新增模块。
 
 ## 已知限制
 
@@ -137,5 +158,5 @@ kotlin-tools/
 
 ## 版本
 
-- 仓库内各工具独立版本号：`apps/keepon/version.properties`
+- 仓库内各工具独立版本号：`apps/toolbox/version.properties`
 - 变更记录见 [CHANGELOG.md](CHANGELOG.md)

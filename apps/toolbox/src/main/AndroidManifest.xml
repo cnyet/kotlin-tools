@@ -11,14 +11,15 @@
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
 
     <application
-        android:label="常亮规则"
-        android:icon="@drawable/ic_launcher"
+        android:label="工具箱"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:allowBackup="false"
         android:supportsRtl="true"
         android:theme="@style/KeepOnTheme">
 
         <activity
-            android:name=".MainActivity"
+            android:name=".ToolboxActivity"
             android:exported="true"
             android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|keyboardHidden">
@@ -27,6 +28,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".KeepOnActivity"
+            android:exported="true"
+            android:label="常亮规则"
+            android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
 
         <service
             android:name=".WatchService"

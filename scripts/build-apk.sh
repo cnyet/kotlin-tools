@@ -1,10 +1,10 @@
 #!/bin/bash
 # 无 Gradle 构建：aapt2 + kotlinc + d8 + zipalign + apksigner
-# 用法：./scripts/build-apk.sh [模块名]   默认 keepon
+# 用法：./scripts/build-apk.sh [模块名]   默认 toolbox
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-APP="${1:-keepon}"
+APP="${1:-toolbox}"
 MOD="$ROOT/apps/$APP"
 SRC="$MOD/src/main"
 

@@ -1,8 +1,9 @@
 ---
-name: "常亮规则 (KeepOn)"
-description: "A night reading desk for per-app screen-on rules: dark felt, warm brass light, hairline rules, state carried by light plus text."
+name: "工具箱 (Toolbox)"
+description: "A reading-room toolbox: the home is a felt bookshelf of tools on brass planks; the KeepOn tool itself is a night reading desk with dark felt, warm brass light, hairline rules, and state carried by light plus text."
 colors:
   felt: "#1E3A32"
+  tile: "#223D34"
   paper: "#F6F0E3"
   brass: "#F2B45C"
   muted: "#B7C3B8"
@@ -110,7 +111,9 @@ components:
 
 **Creative North Star: "阅览室台灯 / The Reading Lamp"**
 
-The screen is a night reading desk. Rules are loose leaves laid on dark green wool felt; the one that currently owns the screen is lit by a single warm desk lamp. There is no settings-card grid, no light surface, no stack of filled rectangles competing for attention — the felt stays dark and the information sits directly on it, separated by 1dp brass hairlines and a compact row rhythm. The lamp is not decoration: it is the entire state language. When a rule takes effect, a radial pool of warm brass light falls on its row and on the hero card; when the app leaves the foreground, the light is withdrawn and the felt returns to rest.
+The product is a reading-room toolbox. Its home is a felt bookshelf: tools stand as dark tiles on brass planks, grouped by category, with the same deep green wool-felt ground that fills every screen. Opening a tool enters its desk.
+
+In the 常亮规则 tool, the screen is a night reading desk. Rules are loose leaves laid on dark green wool felt; the one that currently owns the screen is lit by a single warm desk lamp. There is no settings-card grid, no light surface, no stack of filled rectangles competing for attention — the felt stays dark and the information sits directly on it, separated by 1dp brass hairlines and a compact row rhythm. The lamp is not decoration: it is the entire state language. When a rule takes effect, a radial pool of warm brass light falls on its row and on the hero card; when the app leaves the foreground, the light is withdrawn and the felt returns to rest.
 
 The palette is deliberately narrow: deep felt ground (#1E3A32), warm paper foreground (#F6F0E3), brass light and rules (#F2B45C), and dim sage for text in shadow (#B7C3B8). Restrained density governs the layout — 46sp serif numerals, a 22sp serif app name, 15/13/12/11sp sans supporting text, and 10sp monospace reserved for package names. Controls remain platform-standard: the system Switch, Button and EditText semantics are kept rather than redrawn, so the surface feels native to Android rather than like a web panel pasted onto it.
 
@@ -241,11 +244,21 @@ Controls keep their platform identity — a `Switch` is a Switch, a `Button` is 
 
 ### Navigation
 
-- There is no in-app navigation bar or tab bar. The single screen is the root activity; secondary paths are platform `AlertDialog`s and the launcher/home surfaces. The status line, base-timeout line and widget title are tappable, each with platform touch feedback.
+- There is no in-app tab bar or toolbar. `ToolboxActivity` is the launcher root; tapping a shelf tile starts the tool's activity (`KeepOnActivity`) and system Back returns to the shelf. Secondary paths are platform `AlertDialog`s and the launcher/home surfaces. The status line, base-timeout line and widget title are tappable, each with platform touch feedback.
 
 ### Status & Last-Action Lines
 
 - A 12dp lamp dot (Extinguished Sage off / Lamp Brass on) followed by 12sp Dim Sage text at an 8dp gap, on a 48dp-minimum row. The phrase is authoritative: `生效中 · <label> · <duration>`, `待命 · 后台服务运行中`, `已暂停 · 点通知栏或小组件恢复`, `权限待处理 · 点这里检查`, `后台服务未运行 · 点这里查看设置`. One 11sp Pale Sage line below records `最近：<timestamp> <action>`, ellipsized to a single line.
+
+### Toolbox Shelf (home)
+
+- **Structure:** `ToolboxActivity` is the launcher. Header: 28sp bold serif `工具箱` in Paper with a 12sp Dim Sage subtitle `书架上的工具，按类别摆放`.
+- **Category label:** 11sp bold Dim Sage label with 0.12 letter-spacing, followed by a 1dp `#33F2B45C` brass rule that stretches to the right edge, 10dp gap.
+- **Shelf row:** two equal columns, 12dp gutter; each tool is a 156dp-tall `#223D34` tile with 6dp corners, 1dp `#40F2B45C` stroke, 14dp padding, and 2dp elevation. Content: 34dp tool icon, 16sp bold Paper title, 11sp Dim Sage summary (two lines max), and a 10sp status pinned to the bottom (Paper-dim `待命`, Brass `生效中 · <app>`). One tool occupies the left half so the empty right side reads as free shelf room.
+- **Plank:** directly under each row, an 8dp drawable: 1dp solid Brass line on top with a short `#55000000 → transparent` shadow beneath. The plank spans the full content width, not just the filled tiles.
+- **Press:** brass-tinted ripple (`#33F2B45C`) clipped to the tile shape; no lift or scale animation.
+- **Footer:** 11sp `#9DB2A3` line `工具按类别上架 · 新工具会出现在这里` after the last shelf.
+- Empty categories are never rendered; when no tools are registered, show one centered Dim Sage line `书架还是空的`.
 
 ### Home Widget
 
@@ -270,8 +283,8 @@ Controls keep their platform identity — a `Switch` is a Switch, a `Button` is 
 - **Do** use platform `Switch`, `Button`, `EditText` and `AlertDialog` semantics — the world changes their finish, not their behavior.
 
 ### Don't:
-- **Don't** build a light settings-card grid, a multi-column dashboard, or filled white surfaces; the desk is dark felt.
-- **Don't** add shadows, elevation, bounce, or lift — depth comes from a radial pool and a hairline.
+- **Don't** build a light settings-card grid, a multi-column dashboard, or filled white surfaces on the desk; the felt stays dark. The toolbox home is the one structured surface: its two-column shelf uses dark `#223D34` tiles standing on brass planks, never white cards.
+- **Don't** add drop shadows, lift, bounce, or hover scale. Depth on the KeepOn desk comes from a radial pool and a hairline; the shelf adds only a 2dp tile elevation and the 1dp plank's short cast shadow to make tools read as sitting on a shelf.
 - **Don't** use brass as a surface fill or thicken a hairline; brass is light and 1dp line work.
 - **Don't** let color carry state by itself — no brass dot without a word, no lit row without a changed duration.
 - **Don't** invent custom controls, web tokens, or third-party UI libraries; size everything in dp/sp with the project's four hex colors.
