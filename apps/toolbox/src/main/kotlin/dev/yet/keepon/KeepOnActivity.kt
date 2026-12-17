@@ -509,6 +509,8 @@ class KeepOnActivity : Activity() {
             !hasNotifPermission()
         status.text = when {
             store.paused -> "已暂停 · 点这里恢复监控"
+            rules.isEmpty() -> "还没有规则 · 后台服务未运行"
+            rules.none { it.enabled } -> "全部规则已关闭 · 后台服务已停止"
             permissionMissing -> "权限待处理 · 点这里检查"
             lit && rule != null -> "生效中 · ${rule.label} · ${rule.minutesText()}"
             !serviceRunning() -> "后台服务未运行 · 点这里查看设置"
@@ -574,7 +576,7 @@ class KeepOnActivity : Activity() {
 
     private fun syncService() {
         val intent = Intent(this, WatchService::class.java)
-        val ready = !store.paused && store.hasAny() &&
+        val ready = !store.paused && store.hasActive() &&
             hasUsageAccess() && Settings.System.canWrite(this)
         if (ready) {
             if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)

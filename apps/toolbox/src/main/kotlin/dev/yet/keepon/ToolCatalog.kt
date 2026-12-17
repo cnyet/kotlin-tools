@@ -34,6 +34,7 @@ object ToolCatalog {
             status = { store ->
                 when {
                     store.paused -> "已暂停"
+                    !store.hasActive() -> if (store.hasAny()) "全部关闭" else "未配置规则"
                     store.widgetLit -> "生效中 · ${store.widgetTitle}"
                     else -> "待命"
                 }

@@ -67,6 +67,9 @@ class RuleStore(context: Context) {
 
     fun hasAny(): Boolean = rules().isNotEmpty()
 
+    /** 至少有一条开启中的规则；全部关闭时不需要前台服务。 */
+    fun hasActive(): Boolean = rules().any { it.enabled }
+
     /** 离开规则应用后恢复的熄屏时间（毫秒）。 */
     var baseTimeout: Int
         get() = sp.getInt("base_timeout", 30000)

@@ -39,6 +39,10 @@ class WatchService : Service() {
                 stopForPause()
                 return
             }
+            if (!store.hasActive()) {
+                stopForIdle()
+                return
+            }
             try {
                 evaluate()
             } catch (t: Throwable) {
@@ -70,13 +74,15 @@ class WatchService : Service() {
                 stopForPause()
                 return START_NOT_STICKY
             }
+            if (!store.hasActive()) {
+                stopForIdle()
+                return START_NOT_STICKY
+            }
             appliedSig = ""
             getSystemService(NotificationManager::class.java)
                 .notify(
                     NOTIF_ID,
-                    buildNotification(
-                        if (store.paused) "已暂停，息屏恢复默认" else "正在监控前台应用，按规则切换息屏时间"
-                    )
+                    buildNotification("正在监控前台应用，按规则切换息屏时间")
                 )
         }
         return START_STICKY
@@ -89,14 +95,7 @@ class WatchService : Service() {
 
     /** 暂停时的兜底：恢复基准息屏，移除通知并退出。 */
     private fun stopForPause() {
-        if (Settings.System.canWrite(this)) {
-            try {
-                Settings.System.putInt(
-                    contentResolver, Settings.System.SCREEN_OFF_TIMEOUT, store.baseTimeout
-                )
-            } catch (_: Exception) {
-            }
-        }
+        restoreBase()
         store.activePkg = ""
         store.widgetTitle = "已暂停"
         store.widgetSub = "点按恢复常亮"
@@ -105,6 +104,29 @@ class WatchService : Service() {
         KeepOnWidget.update(this, store)
         stopForeground(Service.STOP_FOREGROUND_REMOVE)
         stopSelf()
+    }
+
+    /** 全部规则关闭时的兜底：恢复基准息屏，撤掉常驻通知并退出。 */
+    private fun stopForIdle() {
+        restoreBase()
+        store.activePkg = ""
+        store.widgetTitle = "等待应用"
+        store.widgetSub = "全部规则已关闭"
+        store.widgetLit = false
+        store.last = "${timeNow()}  全部规则已关闭，监控服务已停止"
+        KeepOnWidget.update(this, store)
+        stopForeground(Service.STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
+    private fun restoreBase() {
+        if (!Settings.System.canWrite(this)) return
+        try {
+            Settings.System.putInt(
+                contentResolver, Settings.System.SCREEN_OFF_TIMEOUT, store.baseTimeout
+            )
+        } catch (_: Exception) {
+        }
     }
 
     override fun onBind(intent: Intent?): IBinder? = null

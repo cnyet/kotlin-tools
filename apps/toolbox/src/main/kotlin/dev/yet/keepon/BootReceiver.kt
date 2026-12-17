@@ -11,7 +11,7 @@ class BootReceiver : BroadcastReceiver() {
         when (intent.action) {
             Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> {
                 val store = RuleStore(context)
-                if (!store.hasAny() || store.paused) return
+                if (!store.hasActive() || store.paused) return
                 val service = Intent(context, WatchService::class.java)
                 if (Build.VERSION.SDK_INT >= 26) {
                     context.startForegroundService(service)

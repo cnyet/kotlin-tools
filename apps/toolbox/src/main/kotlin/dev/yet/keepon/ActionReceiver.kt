@@ -32,8 +32,22 @@ class ActionReceiver : BroadcastReceiver() {
         /** 暂停 = 恢复基准息屏并停掉服务，通知随之消失；恢复时重新拉起服务。 */
         fun toggle(context: Context) {
             val store = RuleStore(context)
-            store.paused = !store.paused
-            if (store.paused) pause(context, store) else resume(context, store)
+            if (!store.paused) {
+                store.paused = true
+                pause(context, store)
+                return
+            }
+            if (!store.hasActive()) {
+                // 没有开启中的规则，恢复监控没有意义：直接打开应用让人先开启规则。
+                context.startActivity(
+                    Intent(context, KeepOnActivity::class.java).apply {
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                    }
+                )
+                return
+            }
+            store.paused = false
+            resume(context, store)
         }
 
         fun pause(context: Context, store: RuleStore) {
@@ -67,6 +81,11 @@ class ActionReceiver : BroadcastReceiver() {
         }
 
         fun refreshService(context: Context) {
+            val store = RuleStore(context)
+            if (store.paused || !store.hasActive()) {
+                context.stopService(Intent(context, WatchService::class.java))
+                return
+            }
             val refresh = Intent(context, WatchService::class.java).setAction(WatchService.ACTION_REFRESH)
             if (Build.VERSION.SDK_INT >= 26) {
                 context.startForegroundService(refresh)

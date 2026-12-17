@@ -242,9 +242,11 @@ The KeepOn light pool remains a `GradientDrawable` radial (brass stops, center `
 5. **Rules:** `规则` eyebrow + hairline; 40dp glass icon frame + label/package + duration + caret + switch per row; hovering rows share the light pool (crossfade), and an expanded row opens an inset drawer (`felt_deep` fill, brass hairline, 3dp corners) with two rows of 48dp duration chips and a coral `删除` action guarded by an `AlertDialog`.
 6. **Footer:** hairline, 48dp `离开后恢复 30 秒 （点击修改）`, 52dp full-width brass gradient `＋ 添加应用` with press scale.
 
-### Widget & Picker
+### 服务与通知生命周期
 
-Felt container (`felt` fill, 1dp `brass_rim`, 12dp corners, 12dp padding, 180×72dp minimum) with 12dp lamp dot, 16sp bold title, 11sp subtitle, 48dp brass toggle (`暂停`/`恢复`, content descriptions set). The add-app picker is a platform `AlertDialog` with a platform `EditText` search, responsive list height, 32dp real icons, keyboard hidden on open, and an empty-state hint.
+`WatchService` 只在「至少一条规则开启 + 未暂停 + 权限齐全」时运行，它的常驻通知随服务出现和消失。关闭最后一条规则（或删除全部规则、暂停监控）会恢复默认息屏并撤掉通知；重新开启任一规则后服务自动恢复。通知不可划掉是 Android 对前台服务的约束，不是应用自设的开关。
+
+### Widget & PickerFelt container (`felt` fill, 1dp `brass_rim`, 12dp corners, 12dp padding, 180×72dp minimum) with 12dp lamp dot, 16sp bold title, 11sp subtitle, 48dp brass toggle (`暂停`/`恢复`, content descriptions set). The add-app picker is a platform `AlertDialog` with a platform `EditText` search, responsive list height, 32dp real icons, keyboard hidden on open, and an empty-state hint.
 
 ## Accessibility Contract
 

@@ -67,11 +67,15 @@ class ToolboxActivity : Activity() {
         super.onPause()
     }
 
-    /** 从工具箱打开时补拉一次监控服务（暂停中则不拉起）。 */
+    /** 从工具箱打开时补拉一次监控服务；暂停或全部规则关闭时确保服务停止。 */
     private fun ensureService() {
-        if (store.paused || !store.hasAny()) return
-        if (!hasUsageAccess() || !Settings.System.canWrite(this)) return
         val intent = Intent(this, WatchService::class.java)
+        val ready = !store.paused && store.hasActive() &&
+            hasUsageAccess() && Settings.System.canWrite(this)
+        if (!ready) {
+            stopService(intent)
+            return
+        }
         if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
     }
 
