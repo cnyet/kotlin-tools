@@ -1,8 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- 阅览室台灯设计系统的唯一色板来源（DESIGN.md 对应）。 -->
     <color name="felt">#FF1E3A32</color>
+    <color name="tile">#FF223D34</color>
     <color name="paper">#FFF6F0E3</color>
-    <color name="muted">#FFB7C3B8</color>
     <color name="brass">#FFF2B45C</color>
+    <color name="muted">#FFB7C3B8</color>
+    <color name="last_action">#FF9DB2A3</color>
+    <color name="switch_off">#FF7C9084</color>
+    <color name="lamp_off">#FF5C6E62</color>
+    <color name="destructive">#FFE08A7A</color>
     <color name="icon_bg">#FF1E3A32</color>
+    <!-- XML 无法做半透明混合，这里为需要的材质留具名 token。 -->
+    <color name="brass_rim">#7AF2B45C</color>
 </resources>

@@ -85,7 +85,7 @@ class KeepOnActivity : Activity() {
             store.baseTimeout = if (current > 0) current else 30000
         }
         setContentView(buildUi())
-        applyEdgeToEdge()
+        applyInsets()
         Shortcuts.publish(this)
         handleAction()
     }
@@ -129,67 +129,43 @@ class KeepOnActivity : Activity() {
 
     // ---------- 外观基元 ----------
 
-    private fun dp(value: Float): Int =
-        TypedValue.applyDimension(
-            TypedValue.COMPLEX_UNIT_DIP, value, resources.displayMetrics
-        ).toInt()
-
-    private fun text(
-        value: String,
-        sizeSp: Float,
-        color: Int,
-        serif: Boolean = false,
-        bold: Boolean = false,
-        mono: Boolean = false
-    ): TextView = TextView(this).apply {
-        text = value
-        textSize = sizeSp
-        setTextColor(color)
-        typeface = when {
-            mono -> Typeface.MONOSPACE
-            serif -> Typeface.create("serif", if (bold) Typeface.BOLD else Typeface.NORMAL)
-            bold -> Typeface.DEFAULT_BOLD
-            else -> Typeface.DEFAULT
-        }
-    }
-
     private fun lightPool(active: Boolean): Drawable = GradientDrawable().apply {
         shape = GradientDrawable.RECTANGLE
         gradientType = GradientDrawable.RADIAL_GRADIENT
         colors = if (active) {
-            intArrayOf(0x4DF2B45C.toInt(), 0x14F2B45C.toInt(), 0x00F2B45C.toInt())
+            intArrayOf(color(R.color.brass).withAlpha(0x4D), color(R.color.brass).withAlpha(0x14), color(R.color.brass).withAlpha(0x00))
         } else {
-            intArrayOf(0x26F2B45C.toInt(), 0x0AF2B45C.toInt(), 0x00F2B45C.toInt())
+            intArrayOf(color(R.color.brass).withAlpha(0x26), color(R.color.brass).withAlpha(0x0A), color(R.color.brass).withAlpha(0x00))
         }
         setGradientCenter(0.12f, 0.40f)
         gradientRadius = dp(300f).toFloat()
         cornerRadius = dp(4f).toFloat()
-        setStroke(dp(1f), if (active) 0x99F2B45C.toInt() else 0x2BF2B45C.toInt())
+        setStroke(dp(1f), if (active) color(R.color.brass).withAlpha(0x99) else color(R.color.brass).withAlpha(0x2B))
     }
 
     private fun brassButton(): Drawable = GradientDrawable().apply {
         shape = GradientDrawable.RECTANGLE
-        setColor(BRASS)
+        setColor(color(R.color.brass))
         cornerRadius = dp(3f).toFloat()
     }
 
     private fun chipDrawable(selected: Boolean): Drawable = GradientDrawable().apply {
         shape = GradientDrawable.RECTANGLE
         cornerRadius = dp(3f).toFloat()
-        if (selected) setColor(BRASS) else {
-            setColor(0x12F2B45C.toInt())
-            setStroke(dp(1f), 0x66F2B45C.toInt())
+        if (selected) setColor(color(R.color.brass)) else {
+            setColor(color(R.color.brass).withAlpha(0x12))
+            setStroke(dp(1f), color(R.color.brass).withAlpha(0x66))
         }
     }
 
     private fun switchThumbColors(): ColorStateList = ColorStateList(
         arrayOf(intArrayOf(android.R.attr.state_checked), IntArray(0)),
-        intArrayOf(BRASS, MUTED)
+        intArrayOf(color(R.color.brass), color(R.color.muted))
     )
 
     private fun switchTrackColors(): ColorStateList = ColorStateList(
         arrayOf(intArrayOf(android.R.attr.state_checked), IntArray(0)),
-        intArrayOf(BRASS, 0xFF7C9084.toInt())
+        intArrayOf(color(R.color.brass), color(R.color.switch_off))
     )
 
     private fun formatMs(ms: Int): String = when {
@@ -206,11 +182,6 @@ class KeepOnActivity : Activity() {
         ms >= 60_000 -> "${ms / 60_000} 分 ${(ms % 60_000) / 1000} 秒"
         else -> "${(ms / 1000).coerceAtLeast(1)} 秒"
     }
-
-    private fun reduceMotion(): Boolean =
-        Settings.Global.getFloat(
-            contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f
-        ) == 0f
 
     /** 灯光在两张 lightPool 之间做 200ms 交叉淡入；系统关闭动画时直接切换。 */
     private fun animateLight(view: View, wasLit: Boolean, isLit: Boolean) {
@@ -257,28 +228,8 @@ class KeepOnActivity : Activity() {
         }
     }
 
-    private fun applyEdgeToEdge() {
-        window.statusBarColor = Color.TRANSPARENT
-        window.navigationBarColor = Color.TRANSPARENT
-        if (Build.VERSION.SDK_INT >= 30) {
-            window.setDecorFitsSystemWindows(false)
-        } else {
-            @Suppress("DEPRECATION")
-            window.decorView.systemUiVisibility =
-                View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
-                    View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
-                    View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-        }
-        root.setOnApplyWindowInsetsListener { v, insets ->
-            v.setPadding(
-                dp(20f) + insets.systemWindowInsetLeft,
-                dp(8f) + insets.systemWindowInsetTop,
-                dp(20f) + insets.systemWindowInsetRight,
-                dp(16f) + insets.systemWindowInsetBottom
-            )
-            @Suppress("DEPRECATION")
-            insets.consumeSystemWindowInsets()
-        }
+    private fun applyInsets() {
+        applyEdgeToEdge(root, horizontal = sideInset(20f), topDp = 8f, bottomDp = 16f)
     }
 
     // ---------- 首屏 ----------
@@ -286,8 +237,9 @@ class KeepOnActivity : Activity() {
     private fun buildUi(): View {
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(FELT)
-            setPadding(dp(20f), dp(8f), dp(20f), dp(16f))
+            setBackgroundColor(color(R.color.felt))
+            val side = sideInset(20f)
+            setPadding(side, dp(8f), side, dp(16f))
         }
 
         val topRow = LinearLayout(this).apply {
@@ -295,7 +247,7 @@ class KeepOnActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         topRow.addView(
-            text("← 工具箱", 12f, BRASS, bold = true).apply {
+            text("← 工具箱", 12f, color(R.color.brass), bold = true).apply {
                 minimumHeight = dp(48f)
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(0, 0, dp(12f), 0)
@@ -312,11 +264,11 @@ class KeepOnActivity : Activity() {
             LinearLayout.LayoutParams(0, 1, 1f)
         )
         topRow.addView(
-            text("常亮规则", 11f, MUTED).apply { letterSpacing = 0.12f }
+            text("常亮规则", 11f, color(R.color.muted)).apply { letterSpacing = 0.12f }
         )
         root.addView(topRow)
 
-        root.addView(text("正在留灯", 26f, PAPER, bold = true))
+        root.addView(text("正在留灯", 26f, color(R.color.paper), bold = true))
 
         val statusRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -329,7 +281,7 @@ class KeepOnActivity : Activity() {
             contentDescription = null
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
-        status = text("", 12f, MUTED).apply {
+        status = text("", 12f, color(R.color.muted)).apply {
             minimumHeight = dp(48f)
             gravity = Gravity.CENTER_VERTICAL
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
@@ -347,7 +299,7 @@ class KeepOnActivity : Activity() {
         )
         root.addView(statusRow)
 
-        lastView = text("", 11f, 0xFF9DB2A3.toInt()).apply {
+        lastView = text("", 11f, color(R.color.last_action)).apply {
             setPadding(0, 0, 0, dp(14f))
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
@@ -359,9 +311,9 @@ class KeepOnActivity : Activity() {
             background = lightPool(false)
             setPadding(dp(18f), dp(18f), dp(18f), dp(20f))
         }
-        heroTitle = text("等待应用", 22f, PAPER, bold = true)
-        heroPkg = text("离开规则应用后恢复默认", 11f, MUTED)
-        heroNum = text("默认 30 秒", 22f, PAPER)
+        heroTitle = text("等待应用", 22f, color(R.color.paper), bold = true)
+        heroPkg = text("离开规则应用后恢复默认", 11f, color(R.color.muted))
+        heroNum = text("默认 30 秒", 22f, color(R.color.paper))
         heroCard.addView(heroTitle)
         heroCard.addView(
             heroPkg,
@@ -385,8 +337,8 @@ class KeepOnActivity : Activity() {
             ).apply { bottomMargin = dp(12f) }
         )
 
-        root.addView(text("规则", 11f, MUTED))
-        emptyView = text("还没有规则\n点下面的按钮，添加第一个应用", 14f, MUTED).apply {
+        root.addView(text("规则", 11f, color(R.color.muted)))
+        emptyView = text("还没有规则\n点下面的按钮，添加第一个应用", 14f, color(R.color.muted)).apply {
             gravity = Gravity.CENTER
             visibility = View.GONE
         }
@@ -396,7 +348,7 @@ class KeepOnActivity : Activity() {
         )
 
         listView = ListView(this).apply {
-            divider = ColorDrawable(0x18F2B45C.toInt())
+            divider = ColorDrawable(color(R.color.brass).withAlpha(0x18))
             dividerHeight = dp(1f)
             cacheColorHint = Color.TRANSPARENT
             setSelector(android.R.color.transparent)
@@ -412,14 +364,14 @@ class KeepOnActivity : Activity() {
 
         root.addView(
             View(this).apply {
-                setBackgroundColor(0x40F2B45C.toInt())
+                setBackgroundColor(color(R.color.brass).withAlpha(0x40))
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, dp(1f)
                 )
             }
         )
 
-        baseView = text("", 13f, MUTED).apply {
+        baseView = text("", 13f, color(R.color.muted)).apply {
             minimumHeight = dp(48f)
             gravity = Gravity.CENTER_VERTICAL
             setPadding(0, dp(8f), 0, dp(8f))
@@ -445,7 +397,7 @@ class KeepOnActivity : Activity() {
                 LinearLayout.LayoutParams(dp(20f), dp(20f))
             )
             addView(
-                text("添加应用", 15f, FELT, bold = true),
+                text("添加应用", 15f, color(R.color.felt), bold = true),
                 LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
@@ -516,12 +468,12 @@ class KeepOnActivity : Activity() {
             val ms = if (activeRule.minutes == RuleStore.NEVER) Int.MAX_VALUE
             else activeRule.minutes * 60_000
             heroNum.textSize = 46f
-            heroNum.setTextColor(BRASS)
+            heroNum.setTextColor(color(R.color.brass))
             heroNum.typeface = Typeface.create("serif", Typeface.NORMAL)
             heroNum.text = formatMs(ms)
         } else {
             heroNum.textSize = 22f
-            heroNum.setTextColor(PAPER)
+            heroNum.setTextColor(color(R.color.paper))
             heroNum.typeface = Typeface.DEFAULT
             heroNum.text = "默认 ${humanMs(store.baseTimeout)}"
         }
@@ -673,7 +625,7 @@ class KeepOnActivity : Activity() {
             ).apply { bottomMargin = dp(8f) }
         )
 
-        val emptyHint = text("没有找到匹配的应用\n试试应用名或包名", 13f, MUTED).apply {
+        val emptyHint = text("没有找到匹配的应用\n试试应用名或包名", 13f, color(R.color.muted)).apply {
             gravity = Gravity.CENTER
             visibility = View.GONE
         }
@@ -722,7 +674,7 @@ class KeepOnActivity : Activity() {
                     }
                 )
                 row.addView(
-                    text(entry.label, 15f, PAPER, bold = true).apply {
+                    text(entry.label, 15f, color(R.color.paper), bold = true).apply {
                         maxLines = 1
                         ellipsize = TextUtils.TruncateAt.END
                     },
@@ -830,15 +782,27 @@ class KeepOnActivity : Activity() {
                     marginStart = dp(12f)
                 }
             )
-            meta.addView(text(rule.label, 15f, if (active) PAPER else MUTED, bold = true))
+            meta.addView(text(rule.label, 15f, if (active) color(R.color.paper) else color(R.color.muted), bold = true))
             meta.addView(
-                text(rule.pkg, 10f, MUTED, mono = true).apply {
+                text(rule.pkg, 10f, color(R.color.muted), mono = true).apply {
                     maxLines = 1
                     ellipsize = TextUtils.TruncateAt.END
                 }
             )
 
-            row.addView(text(rule.minutesText(), 16f, if (active) BRASS else PAPER))
+            row.addView(text(rule.minutesText(), 16f, if (active) color(R.color.brass) else color(R.color.paper)))
+            row.addView(
+                text(
+                    if (expandedPkg == rule.pkg) "▴" else "▾",
+                    12f, color(R.color.muted)
+                ).apply {
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                },
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { marginStart = dp(4f) }
+            )
 
             val toggle = Switch(this@KeepOnActivity).apply {
                 isChecked = rule.enabled
@@ -881,7 +845,7 @@ class KeepOnActivity : Activity() {
                     val chipLabel = if (value == RuleStore.NEVER) "永不" else "$value 分"
                     return text(
                         chipLabel, 12f,
-                        if (rule.minutes == value) FELT else PAPER,
+                        if (rule.minutes == value) color(R.color.felt) else color(R.color.paper),
                         bold = true
                     ).apply {
                         background = chipDrawable(rule.minutes == value)
@@ -916,18 +880,24 @@ class KeepOnActivity : Activity() {
                         ).apply { marginEnd = dp(6f) }
                     )
                 }
-                val delete = text("删除", 12f, 0xFFE08A7A.toInt(), bold = true).apply {
+                val delete = text("删除", 12f, color(R.color.destructive), bold = true).apply {
                     gravity = Gravity.CENTER
                     minimumHeight = dp(48f)
                     setPadding(dp(8f), 0, dp(8f), 0)
                     asButton()
                     setOnClickListener {
-                        rules.removeAll { it.pkg == rule.pkg }
-                        expandedPkg = null
-                        store.save(rules)
-                        notifyDataSetChanged()
-                        reload()
-                        syncService()
+                        AlertDialog.Builder(this@KeepOnActivity)
+                            .setTitle("删除「${rule.label}」规则？")
+                            .setMessage("删除后不再为该应用延长息屏时间。")
+                            .setPositiveButton("删除") { _, _ ->
+                                rules.removeAll { it.pkg == rule.pkg }
+                                expandedPkg = null
+                                store.save(rules)
+                                reload()
+                                syncService()
+                            }
+                            .setNegativeButton("取消", null)
+                            .show()
                     }
                 }
                 rows[1].addView(
@@ -942,12 +912,5 @@ class KeepOnActivity : Activity() {
 
             return container
         }
-    }
-
-    companion object {
-        private const val FELT = 0xFF1E3A32.toInt()
-        private const val PAPER = 0xFFF6F0E3.toInt()
-        private const val BRASS = 0xFFF2B45C.toInt()
-        private const val MUTED = 0xFFB7C3B8.toInt()
     }
 }

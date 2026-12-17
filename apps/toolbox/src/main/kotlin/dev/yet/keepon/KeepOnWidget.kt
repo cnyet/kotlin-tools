@@ -36,13 +36,26 @@ class KeepOnWidget : AppWidgetProvider() {
             val views = RemoteViews(context.packageName, R.layout.widget_keepon)
             views.setTextViewText(R.id.widget_title, store.widgetTitle)
             views.setTextViewText(R.id.widget_sub, store.widgetSub)
+            val lit = store.widgetLit && !store.paused
             views.setTextViewText(
                 R.id.widget_toggle,
                 if (store.paused) "恢复" else "暂停"
             )
+            views.setContentDescription(
+                R.id.widget_toggle,
+                if (store.paused) "恢复常亮监控" else "暂停常亮监控"
+            )
             views.setImageViewResource(
                 R.id.widget_lamp,
-                if (store.widgetLit && !store.paused) R.drawable.dot_on else R.drawable.dot_off
+                if (lit) R.drawable.dot_on else R.drawable.dot_off
+            )
+            views.setContentDescription(
+                R.id.widget_lamp,
+                when {
+                    store.paused -> "常亮已暂停"
+                    lit -> "常亮中"
+                    else -> "未常亮"
+                }
             )
 
             val open = PendingIntent.getBroadcast(

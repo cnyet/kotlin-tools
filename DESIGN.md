@@ -115,7 +115,7 @@ The product is a reading-room toolbox. Its home is a felt display cabinet: three
 
 In the 常亮规则 tool, the screen is a night reading desk. Rules are loose leaves laid on dark green wool felt; the one that currently owns the screen is lit by a single warm desk lamp. There is no settings-card grid, no light surface, no stack of filled rectangles competing for attention — the felt stays dark and the information sits directly on it, separated by 1dp brass hairlines and a compact row rhythm. The lamp is not decoration: it is the entire state language. When a rule takes effect, a radial pool of warm brass light falls on its row and on the hero card; when the app leaves the foreground, the light is withdrawn and the felt returns to rest.
 
-The palette is deliberately narrow: deep felt ground (#1E3A32), warm paper foreground (#F6F0E3), brass light and rules (#F2B45C), and dim sage for text in shadow (#B7C3B8). Restrained density governs the layout — a 46sp serif countdown only when a rule is active, 26sp / 22sp bold sans Chinese titles, 15/13/12/11sp sans supporting text, and 10sp monospace reserved for package names. Controls remain platform-standard: the system Switch, Button and EditText semantics are kept rather than redrawn, so the surface feels native to Android rather than like a web panel pasted onto it.
+The palette is deliberately narrow and lives in one place, `apps/toolbox/src/main/res/values/colors.xml`: deep felt ground, warm paper foreground, brass light and rules, plus a small family of sage tones (muted text, last action, switch off, lamp off) and a soft destructive coral. Restrained density governs the layout — a 46sp serif countdown only when a rule is active, 26sp / 22sp bold sans Chinese titles, 15/13/12/11sp sans supporting text, and 10sp monospace reserved for package names. Controls remain platform-standard: the system Switch, Button and EditText semantics are kept rather than redrawn, so the surface feels native to Android rather than like a web panel pasted onto it.
 
 State is always legible without relying on hue: the lamp dot changes from extinguished sage to brass, and a word (`生效中` / `待命` / `已暂停` / `权限待处理`) sits beside it. The most recent action is printed underneath in pale sage. This is a tool for reading the present condition of a global system setting at a glance, so honesty beats ornament: errors are stated in place, and every secondary line is actual text, not an icon alone.
 
@@ -289,11 +289,12 @@ Controls keep their platform identity — a `Switch` is a Switch, a `Button` is 
 - **Do** keep every tappable element at 48dp minimum and let sp sizes follow the system font scale; ellipsize long package names on one line.
 - **Do** crossfade light changes in 200ms and skip the animation when `ANIMATOR_DURATION_SCALE == 0`.
 - **Do** use platform `Switch`, `Button`, `EditText` and `AlertDialog` semantics — the world changes their finish, not their behavior.
+- **Do** share appearance primitives (`dp`, `text`, `dotDrawable`, `roundedMask`, `roundedOutline`, `reduceMotion`, `sideInset`, `applyEdgeToEdge`) from `ToolboxTheme.kt`, and read colors through `color(R.color.…)`; both screens keep one visual vocabulary instead of duplicating helpers.
 
 ### Don't:
 - **Don't** build a light settings-card grid, a multi-column dashboard, or filled white surfaces on the KeepOn desk; the felt stays dark. The toolbox home is the one structured surface: its fixed three-column cabinet uses smoked-glass plaques on brass planks, never white cards.
 - **Don't** add drop shadows, lift, bounce, or hover scale to the KeepOn desk. Depth there comes from a radial pool and a hairline; the home cabinet may use the glass plaque's soft elevation, specular sheen and the plank's short cast shadow to make the shelf read as a physical object.
 - **Don't** use brass as a surface fill or thicken a hairline; brass is light and 1dp line work.
 - **Don't** let color carry state by itself — no brass dot without a word, no lit row without a changed duration.
-- **Don't** invent custom controls, web tokens, or third-party UI libraries; size everything in dp/sp with the project's four hex colors.
+- **Don't** invent custom controls, web tokens, or third-party UI libraries; size everything in dp/sp and take every color from the token palette in `values/colors.xml` (no hex literals in Kotlin).
 - **Don't** fix a font size in pixels or cap the system scale to preserve a layout.
