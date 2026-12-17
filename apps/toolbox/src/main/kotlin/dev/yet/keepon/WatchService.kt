@@ -101,7 +101,7 @@ class WatchService : Service() {
         store.widgetTitle = "已暂停"
         store.widgetSub = "点按恢复常亮"
         store.widgetLit = false
-        store.last = "${SimpleDateFormat("HH:mm:ss", Locale.CHINA).format(Date())}  已暂停，监控服务已停止"
+        store.last = "${timeNow()}  已暂停，监控服务已停止"
         KeepOnWidget.update(this, store)
         stopForeground(Service.STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -218,31 +218,41 @@ class WatchService : Service() {
         }
         appliedSig = sig
 
-        val time = SimpleDateFormat("HH:mm:ss", Locale.CHINA).format(Date())
+        val time = timeNow()
         when {
             store.paused -> {
-                store.last = "$time  已暂停：恢复 ${store.baseTimeout / 1000} 秒"
+                store.last = "$time  已暂停 · 已恢复默认 ${humanMs(store.baseTimeout)}"
                 store.widgetTitle = "已暂停"
                 store.widgetSub = "点按恢复常亮"
                 store.widgetLit = false
                 store.activePkg = ""
             }
             rule != null -> {
-                store.last = "$time  开启常亮：${rule.label}（${rule.minutesText()}）"
+                store.last = "$time  已开启 ${rule.label} 常亮（${rule.minutesText()}）"
                 store.widgetTitle = rule.label
                 store.widgetSub = "常亮 ${rule.minutesText()}"
                 store.widgetLit = true
                 store.activePkg = fg
             }
             else -> {
-                store.last = "$time  恢复默认：${store.baseTimeout / 1000} 秒"
+                store.last = "$time  已恢复默认 ${humanMs(store.baseTimeout)}"
                 store.widgetTitle = "等待应用"
-                store.widgetSub = "已恢复 ${store.baseTimeout / 1000} 秒"
+                store.widgetSub = "已恢复 ${humanMs(store.baseTimeout)}"
                 store.widgetLit = false
                 store.activePkg = ""
             }
         }
         KeepOnWidget.update(this, store)
+    }
+
+    private fun timeNow(): String =
+        SimpleDateFormat("HH:mm", Locale.CHINA).format(Date())
+
+    private fun humanMs(ms: Int): String = when {
+        ms == Int.MAX_VALUE -> "永不"
+        ms >= 60_000 && ms % 60_000 == 0 -> "${ms / 60_000} 分钟"
+        ms >= 60_000 -> "${ms / 60_000} 分 ${(ms % 60_000) / 1000} 秒"
+        else -> "${(ms / 1000).coerceAtLeast(1)} 秒"
     }
 
     companion object {

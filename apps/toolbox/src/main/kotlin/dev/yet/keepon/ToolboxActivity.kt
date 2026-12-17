@@ -108,7 +108,7 @@ class ToolboxActivity : Activity() {
             )
         )
 
-        content.addView(text("工具箱", 28f, PAPER, serif = true, bold = true))
+        content.addView(text("工具箱", 28f, PAPER, bold = true))
         content.addView(
             text("书架上的工具，按类别摆放", 12f, MUTED).apply {
                 setPadding(0, dp(6f), 0, dp(20f))
@@ -176,7 +176,9 @@ class ToolboxActivity : Activity() {
                 val tool = tools.getOrNull(index + column)
                 row.addView(
                     if (tool != null) toolTile(tool) else View(this),
-                    LinearLayout.LayoutParams(0, dp(TILE_HEIGHT), 1f)
+                    LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.MATCH_PARENT, 1f
+                    )
                 )
                 if (column == 0) {
                     row.addView(View(this), LinearLayout.LayoutParams(dp(12f), 1))
@@ -202,17 +204,21 @@ class ToolboxActivity : Activity() {
     private fun toolTile(tool: Tool): View {
         val tile = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            minimumHeight = dp(124f)
             setPadding(dp(14f), dp(14f), dp(14f), dp(14f))
             background = tileBackground()
             elevation = dp(2f).toFloat()
             isClickable = true
             isFocusable = true
+            asButton()
             setOnClickListener { startActivity(tool.launch(this@ToolboxActivity)) }
         }
         tile.addView(
             ImageView(this).apply {
                 setImageResource(tool.iconRes)
                 layoutParams = LinearLayout.LayoutParams(dp(34f), dp(34f))
+                contentDescription = null
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             }
         )
         tile.addView(
@@ -232,6 +238,8 @@ class ToolboxActivity : Activity() {
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
             setPadding(0, dp(8f), 0, 0)
+            visibility = View.GONE
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
         tile.addView(status)
         statusViews[tool.id] = status
@@ -314,6 +322,5 @@ class ToolboxActivity : Activity() {
         private const val PAPER = 0xFFF6F0E3.toInt()
         private const val BRASS = 0xFFF2B45C.toInt()
         private const val MUTED = 0xFFB7C3B8.toInt()
-        private const val TILE_HEIGHT = 156f
     }
 }

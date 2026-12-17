@@ -8,7 +8,7 @@ colors:
   brass: "#F2B45C"
   muted: "#B7C3B8"
   last-action: "#9DB2A3"
-  switch-off: "#6B7D70"
+  switch-off: "#7C9084"
   lamp-off: "#5C6E62"
   destructive: "#E08A7A"
 typography:
@@ -18,15 +18,15 @@ typography:
     fontWeight: 400
     lineHeight: 1
   headline:
-    fontFamily: "serif"
+    fontFamily: "sans-serif"
     fontSize: "26sp"
     fontWeight: 700
   title:
-    fontFamily: "serif"
+    fontFamily: "sans-serif"
     fontSize: "22sp"
     fontWeight: 700
   numeric:
-    fontFamily: "serif"
+    fontFamily: "sans-serif"
     fontSize: "16sp"
     fontWeight: 400
   body:
@@ -115,7 +115,7 @@ The product is a reading-room toolbox. Its home is a felt bookshelf: tools stand
 
 In the 常亮规则 tool, the screen is a night reading desk. Rules are loose leaves laid on dark green wool felt; the one that currently owns the screen is lit by a single warm desk lamp. There is no settings-card grid, no light surface, no stack of filled rectangles competing for attention — the felt stays dark and the information sits directly on it, separated by 1dp brass hairlines and a compact row rhythm. The lamp is not decoration: it is the entire state language. When a rule takes effect, a radial pool of warm brass light falls on its row and on the hero card; when the app leaves the foreground, the light is withdrawn and the felt returns to rest.
 
-The palette is deliberately narrow: deep felt ground (#1E3A32), warm paper foreground (#F6F0E3), brass light and rules (#F2B45C), and dim sage for text in shadow (#B7C3B8). Restrained density governs the layout — 46sp serif numerals, a 22sp serif app name, 15/13/12/11sp sans supporting text, and 10sp monospace reserved for package names. Controls remain platform-standard: the system Switch, Button and EditText semantics are kept rather than redrawn, so the surface feels native to Android rather than like a web panel pasted onto it.
+The palette is deliberately narrow: deep felt ground (#1E3A32), warm paper foreground (#F6F0E3), brass light and rules (#F2B45C), and dim sage for text in shadow (#B7C3B8). Restrained density governs the layout — a 46sp serif countdown only when a rule is active, 26sp / 22sp bold sans Chinese titles, 15/13/12/11sp sans supporting text, and 10sp monospace reserved for package names. Controls remain platform-standard: the system Switch, Button and EditText semantics are kept rather than redrawn, so the surface feels native to Android rather than like a web panel pasted onto it.
 
 State is always legible without relying on hue: the lamp dot changes from extinguished sage to brass, and a word (`生效中` / `待命` / `已暂停` / `权限待处理`) sits beside it. The most recent action is printed underneath in pale sage. This is a tool for reading the present condition of a global system setting at a glance, so honesty beats ornament: errors are stated in place, and every secondary line is actual text, not an icon alone.
 
@@ -124,7 +124,7 @@ State is always legible without relying on hue: the lamp dot changes from exting
 - One warm brass lamp: radial light plus a 1dp hairline marks the active rule.
 - State by light *and* text — color is never the sole carrier.
 - Hairline rules, compact 58dp rows, 48dp minimum touch targets.
-- Serif numerals and titles, sans body, monospace only for package names.
+- Serif countdown digits, bold sans Chinese titles and body, monospace only for package names.
 - Platform Switch / Button / EditText semantics; zero third-party UI libraries.
 
 ## Colors
@@ -141,7 +141,7 @@ The palette reads like a lamp on felt: one warm accent doing the work of light, 
 - **Warm Paper** (#F6F0E3): Foreground for titles, the hero app name, rule labels when lit, durations when idle, and chip text when unselected. Slightly warm so it reads as paper under lamplight, not as pure white.
 - **Dim Sage** (#B7C3B8): Text in shadow — status line, section label, base-timeout line, package names, idle rule labels, widget subtitle. The workhorse secondary tone.
 - **Pale Sage** (#9DB2A3): The `最近：` last-action line. A step brighter than Dim Sage so the timestamp reads as record rather than chrome.
-- **Slate Sage** (#6B7D70): The unchecked switch thumb and track. Deliberately low-contrast: an off control should not ask for attention.
+- **Slate Sage** (#7C9084): The unchecked switch track, paired with a Dim Sage thumb. Off controls stay legible (≥3:1 against Night-Reading Felt) without asking for attention; checked switches switch to a brass thumb and track.
 - **Extinguished Sage** (#5C6E62): The lamp dot when nothing is engaged. The lit/unlit pair is Extinguished Sage → Lamp Brass.
 
 ### Semantic
@@ -158,25 +158,27 @@ The palette reads like a lamp on felt: one warm accent doing the work of light, 
 
 ## Typography
 
-System serif carries anything that feels like a title or a number; system sans carries control text; monospaced type is reserved for identifiers.
+The target Xiaomi / HyperOS device does not render a separate serif face for Chinese glyphs: system `serif` falls back to the same sans for CJK, while digits and Latin still get serif forms. The system therefore stops pretending: Chinese titles and durations use system sans, and serif is reserved for the active countdown digits where it actually renders.
 
-**Display Font:** system serif (`Typeface.create("serif", …)`, with Georgia / Noto Serif SC fallback)
-**Body Font:** system sans (`Typeface.DEFAULT`, with system-ui / Noto Sans SC fallback)
-**Label/Mono Font:** `Typeface.MONOSPACE` (system monospace) — package names and the hero package line only.
+**Display Font:** system serif (`Typeface.create("serif", …)`) for active countdown digits only.
+**Title Font:** bold system sans (`Typeface.DEFAULT_BOLD`) for Chinese screen titles, hero titles, card titles.
+**Body Font:** system sans (`Typeface.DEFAULT`).
+**Label/Mono Font:** `Typeface.MONOSPACE` (system monospace) — package names and the hero package line when active only.
 
-**Character:** Serif gives the desk a printed, considered feel — the 46sp countdown and the 26sp title are the two things you read first. Sans keeps the controls plain and native; monospace makes a package name look like the identifier it is, never like prose.
+**Character:** The serif countdown is the single printed numeral on the desk and appears only while a rule is lit; bold sans titles carry authority through weight and size rather than relying on a CJK serif that does not ship on device. Sans keeps controls plain and native; monospace makes a package name look like the identifier it is, never like prose.
 
 ### Hierarchy
 
-- **Display** (400, 46sp, line-height 1): The hero countdown `30:00` / `00:30`, in brass serif. The largest element on screen.
-- **Headline** (700, 26sp): Screen title `正在留灯`, paper serif.
-- **Title** (700, 22sp): Hero card app name, paper serif; switches from `等待应用` to the active label.
-- **Numeric** (400, 16sp): Rule duration `30 分钟` in serif — paper when idle, brass when lit.
+- **Display** (400, 46sp, line-height 1, serif): The active hero countdown `30:00` / `∞`, in brass serif. The largest element on screen, and only present when a rule is lit.
+- **Idle/Paused hero value** (400, 22sp, sans): `默认 30 秒` / `默认 5 分钟` in Paper; never brass, never 46sp.
+- **Headline** (700, 26sp, bold sans): Screen title `正在留灯`, Paper.
+- **Title** (700, 22sp, bold sans): Hero card title, Paper; switches from `等待应用` to the active app label.
+- **Numeric** (400, 16sp, sans): Rule duration `30 分钟` — Paper when idle, Brass when lit.
 - **Body** (400–700, 15sp): Rule label (bold), `＋ 添加应用` (bold). System sans.
-- **Body Small** (400, 13sp): `离开后恢复 00:30 （点击修改）` footer line. System sans.
-- **Label** (400, 12sp): Status line and duration-edit chips (chips bold). System sans, no letter-spacing trickery.
-- **Caption** (400, 11sp): Section heading `规则`, hero package line, last-action line, widget subtitle. System sans.
-- **Mono** (400, 10sp): Rule package name, and the hero package line when lit. `Typeface.MONOSPACE`, single line, ellipsized at the end.
+- **Body Small** (400, 13sp): `离开后恢复 30 秒 （点击修改）` footer line. System sans.
+- **Label** (400–700, 12sp): Status line, `← 工具箱` back link (bold Brass) and duration-edit chips (chips bold). System sans, no letter-spacing trickery.
+- **Caption** (400, 11sp): Top-row tool label `常亮规则`, section heading `规则`, hero package line, last-action line, widget subtitle. System sans.
+- **Mono** (400, 10sp): Rule package name, and the hero package line when active. `Typeface.MONOSPACE`, single line, ellipsized at the end.
 
 ### Named Rules
 
@@ -186,11 +188,11 @@ System serif carries anything that feels like a title or a number; system sans c
 
 ## Layout
 
-A single vertical `LinearLayout` fills the screen edge-to-edge. Root padding is 20dp on each side, 26dp at the top and 16dp at the bottom, plus the system window insets added on top — the lamp never sits under the status bar or navigation bar. The stack, top to bottom: the 26sp title; a 48dp-minimum status row with a 12dp lamp dot and an 8dp gap; a single-line last-action caption with 14dp bottom padding; the hero light-pool card (18dp / 18dp / 18dp / 20dp inner padding, 12dp bottom margin); the `规则` caption; the rule `ListView` with 1dp brass dividers and a 6dp top margin; a 1dp brass hairline; the 48dp-minimum base-timeout row (8dp vertical padding); and a full-width 52dp brass button with a 6dp top margin.
+A single vertical `LinearLayout` fills the screen edge-to-edge. Root padding is 20dp on each side, 8dp at the top and 16dp at the bottom, plus the system window insets added on top — the lamp never sits under the status bar or navigation bar. The stack, top to bottom: a 48dp top row with the 12sp bold Brass `← 工具箱` back control (contentDescription `返回工具箱`) on the left and the 11sp Dim Sage `常亮规则` tool label on the right; the 26sp title; a 48dp-minimum status row with a 12dp lamp dot and an 8dp gap; a single-line last-action caption with 14dp bottom padding; the hero light-pool card (18dp / 18dp / 18dp / 20dp inner padding, 12dp bottom margin) whose 46sp brass serif countdown lights only for an active rule (idle and paused drop to 22sp Paper sans `默认 30 秒`); the `规则` caption; the rule `ListView` with 1dp brass dividers and a 6dp top margin; a 1dp brass hairline; the 48dp-minimum base-timeout row (8dp vertical padding); and a full-width 52dp brass button with a 6dp top margin.
 
 The rule list and the empty-state view share `layout_weight = 1`, so the footer stays pinned at the bottom while the list absorbs the remaining height. This is a compact, single-column density: 58dp rows, 36dp app icons, 10dp / 12dp row padding, 12dp between an icon and its label, 8dp before a switch. There is no grid, no multi-column card layout, and no horizontally scrolling surface. The two duration-chip rows wrap within the expanded panel at 6dp chip gaps and 48dp chip minimums.
 
-Other surfaces inherit the same rhythm: the home widget is a 180×72dp minimum, 3×1 target cells, horizontally resizable, with 12dp padding and 10dp between lamp and text. The add-app picker and permission dialogs are platform `AlertDialog`s — 18dp / 10dp padding on the search box, 420dp list height — not custom sheets.
+Other surfaces inherit the same rhythm: the home widget is a 180×72dp minimum, 3×1 target cells, horizontally resizable, with 12dp padding and 10dp between lamp and text. The add-app picker and permission dialogs are platform `AlertDialog`s — 18dp / 10dp padding on the search box, a responsive list height (38% of screen height, clamped to 150–360dp), 52dp rows with 32dp real app icons, and a centered `没有找到匹配的应用` hint when search has no results — not custom sheets.
 
 ## Elevation & Depth
 
@@ -238,13 +240,13 @@ Controls keep their platform identity — a `Switch` is a Switch, a `Button` is 
 
 ### Inputs / Fields
 
-- **Style:** Platform `EditText` for the add-app search (`hint = 搜索应用`, single line) inside an `AlertDialog`; no custom stroke or radius.
-- **Focus:** System caret and focus handling. Platform `Switch` thumb and track are tinted with a `ColorStateList`: brass when checked, #6B7D70 when not.
+- **Style:** Platform `EditText` for the add-app search (`hint = 搜索应用`, single line, contentDescription `搜索应用`) inside an `AlertDialog`; no custom stroke or radius. Picker rows use real 32dp app icons beside 15sp bold Paper labels; no-results copy is centered Dim Sage.
+- **Focus:** System caret and focus handling; the picker opens with the keyboard hidden and uses `SOFT_INPUT_ADJUST_RESIZE` so search does not cover the list. Platform `Switch` uses separate `ColorStateList`s: checked thumb and track are brass; unchecked thumb is Dim Sage (#B7C3B8) on a Slate Sage track (#7C9084), keeping the off control at ≥3:1 against felt.
 - **Error / Disabled:** No bespoke field error state; permission and service problems are stated in the status line instead.
 
 ### Navigation
 
-- There is no in-app tab bar or toolbar. `ToolboxActivity` is the launcher root; tapping a shelf tile starts the tool's activity (`KeepOnActivity`) and system Back returns to the shelf. Secondary paths are platform `AlertDialog`s and the launcher/home surfaces. The status line, base-timeout line and widget title are tappable, each with platform touch feedback.
+- There is no in-app tab bar or toolbar. `ToolboxActivity` is the launcher root; tapping a shelf tile starts the tool's activity (`KeepOnActivity`) and system Back returns to the shelf. The tool page also carries a persistent 48dp `← 工具箱` back control in its top row (with the `常亮规则` label on the right), so return is visible without relying on the system gesture. Secondary paths are platform `AlertDialog`s and the launcher/home surfaces. The status line, base-timeout line and widget title are tappable, each with platform touch feedback.
 
 ### Status & Last-Action Lines
 
@@ -252,9 +254,9 @@ Controls keep their platform identity — a `Switch` is a Switch, a `Button` is 
 
 ### Toolbox Shelf (home)
 
-- **Structure:** `ToolboxActivity` is the launcher. Header: 28sp bold serif `工具箱` in Paper with a 12sp Dim Sage subtitle `书架上的工具，按类别摆放`.
+- **Structure:** `ToolboxActivity` is the launcher. Header: 28sp bold sans `工具箱` in Paper (the platform's CJK serif fallback is sans on target devices, so the title is explicitly sans) with a 12sp Dim Sage subtitle `书架上的工具，按类别摆放`.
 - **Category label:** 11sp bold Dim Sage label with 0.12 letter-spacing, followed by a 1dp `#33F2B45C` brass rule that stretches to the right edge, 10dp gap.
-- **Shelf row:** two equal columns, 12dp gutter; each tool is a 156dp-tall `#223D34` tile with 6dp corners, 1dp `#40F2B45C` stroke, 14dp padding, and 2dp elevation. Content: 34dp tool icon, 16sp bold Paper title, 11sp Dim Sage summary (two lines max), and a 10sp status pinned to the bottom (Paper-dim `待命`, Brass `生效中 · <app>`). One tool occupies the left half so the empty right side reads as free shelf room.
+- **Shelf row:** two equal columns, 12dp gutter; each tool is a `#223D34` tile with 6dp corners, 1dp `#40F2B45C` stroke, 14dp padding, 2dp elevation, and wrap-content intrinsic height (minimum 124dp); tiles in a row share the tallest height so the status stays pinned to the bottom while a single tool keeps no dead gap. Content: a 34dp hanging-lamp tool icon, 16sp bold Paper title, 11sp Dim Sage summary (two lines max), and a 10sp status pinned to the bottom (Dim Sage `待命`, Brass `生效中 · <app>`). One tool occupies the left half so the empty right side reads as free shelf room; the tool tile and add/back controls expose button role with labelled controls, and decorative icons are hidden from accessibility.
 - **Plank:** directly under each row, an 8dp drawable: 1dp solid Brass line on top with a short `#55000000 → transparent` shadow beneath. The plank spans the full content width, not just the filled tiles.
 - **Press:** brass-tinted ripple (`#33F2B45C`) clipped to the tile shape; no lift or scale animation.
 - **Footer:** 11sp `#9DB2A3` line `工具按类别上架 · 新工具会出现在这里` after the last shelf.
@@ -266,7 +268,7 @@ Controls keep their platform identity — a `Switch` is a Switch, a `Button` is 
 
 ### Notification Action
 
-- Low-priority ongoing notification: the white `ic_stat` triangle as the small icon, `常亮规则运行中` title, one line of status text, and a single `暂停` / `恢复` action with the white pause/play vector. No badge, no sound, no second action.
+- Low-priority ongoing notification: the white `ic_stat` hanging-lamp silhouette (same cord + shade + bulb geometry as the tool icon) as the small icon, `常亮规则运行中` title, one line of status text, and a single `暂停` / `恢复` action with the white pause/play vector. No badge, no sound, no second action.
 
 ### Signature Component: The Light Pool
 
@@ -277,7 +279,8 @@ Controls keep their platform identity — a `Switch` is a Switch, a `Button` is 
 ### Do:
 - **Do** keep the felt ground (#1E3A32) across the whole screen; put information directly on it, divided by 1dp brass hairlines.
 - **Do** pair every lit state with a text phrase and the lamp dot — light plus text, never color alone.
-- **Do** use 46sp serif for the countdown, 26sp / 22sp serif for titles, system sans for control text, and `Typeface.MONOSPACE` only for package names.
+- **Do** use 46sp serif for the active countdown digits only, bold sans for Chinese titles (26sp / 22sp / 28sp home), system sans for control text and durations, and `Typeface.MONOSPACE` only for package names. Idle or paused hero values drop to 22sp Paper sans and never claim brass.
+- **Do** give custom clickable containers button role (`asButton()`), set contentDescription on icon-only or context-dependent actions (rule switches, back, add), mark decorative icons `importantForAccessibility = NO`, and keep status live regions polite.
 - **Do** keep every tappable element at 48dp minimum and let sp sizes follow the system font scale; ellipsize long package names on one line.
 - **Do** crossfade light changes in 200ms and skip the animation when `ANIMATOR_DURATION_SCALE == 0`.
 - **Do** use platform `Switch`, `Button`, `EditText` and `AlertDialog` semantics — the world changes their finish, not their behavior.

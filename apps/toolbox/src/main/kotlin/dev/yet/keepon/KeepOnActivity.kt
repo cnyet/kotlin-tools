@@ -30,9 +30,11 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.widget.ArrayAdapter
 import android.widget.BaseAdapter
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ListView
@@ -180,9 +182,14 @@ class KeepOnActivity : Activity() {
         }
     }
 
-    private fun switchColors(): ColorStateList = ColorStateList(
+    private fun switchThumbColors(): ColorStateList = ColorStateList(
         arrayOf(intArrayOf(android.R.attr.state_checked), IntArray(0)),
-        intArrayOf(BRASS, 0xFF6B7D70.toInt())
+        intArrayOf(BRASS, MUTED)
+    )
+
+    private fun switchTrackColors(): ColorStateList = ColorStateList(
+        arrayOf(intArrayOf(android.R.attr.state_checked), IntArray(0)),
+        intArrayOf(BRASS, 0xFF7C9084.toInt())
     )
 
     private fun formatMs(ms: Int): String = when {
@@ -191,6 +198,13 @@ class KeepOnActivity : Activity() {
             Locale.CHINA, "%02d:%02d", ms / 60000, (ms % 60000) / 1000
         )
         else -> String.format(Locale.CHINA, "00:%02d", ms / 1000)
+    }
+
+    private fun humanMs(ms: Int): String = when {
+        ms == Int.MAX_VALUE -> "永不"
+        ms >= 60_000 && ms % 60_000 == 0 -> "${ms / 60_000} 分钟"
+        ms >= 60_000 -> "${ms / 60_000} 分 ${(ms % 60_000) / 1000} 秒"
+        else -> "${(ms / 1000).coerceAtLeast(1)} 秒"
     }
 
     private fun reduceMotion(): Boolean =
@@ -258,7 +272,7 @@ class KeepOnActivity : Activity() {
         root.setOnApplyWindowInsetsListener { v, insets ->
             v.setPadding(
                 dp(20f) + insets.systemWindowInsetLeft,
-                dp(26f) + insets.systemWindowInsetTop,
+                dp(8f) + insets.systemWindowInsetTop,
                 dp(20f) + insets.systemWindowInsetRight,
                 dp(16f) + insets.systemWindowInsetBottom
             )
@@ -273,10 +287,36 @@ class KeepOnActivity : Activity() {
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(FELT)
-            setPadding(dp(20f), dp(26f), dp(20f), dp(16f))
+            setPadding(dp(20f), dp(8f), dp(20f), dp(16f))
         }
 
-        root.addView(text("正在留灯", 26f, PAPER, serif = true, bold = true))
+        val topRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        topRow.addView(
+            text("← 工具箱", 12f, BRASS, bold = true).apply {
+                minimumHeight = dp(48f)
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, 0, dp(12f), 0)
+                contentDescription = "返回工具箱"
+                asButton()
+                setOnClickListener { finish() }
+            },
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, dp(48f)
+            )
+        )
+        topRow.addView(
+            View(this),
+            LinearLayout.LayoutParams(0, 1, 1f)
+        )
+        topRow.addView(
+            text("常亮规则", 11f, MUTED).apply { letterSpacing = 0.12f }
+        )
+        root.addView(topRow)
+
+        root.addView(text("正在留灯", 26f, PAPER, bold = true))
 
         val statusRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -286,10 +326,13 @@ class KeepOnActivity : Activity() {
         lamp = ImageView(this).apply {
             setImageResource(R.drawable.dot_off)
             layoutParams = LinearLayout.LayoutParams(dp(12f), dp(12f))
+            contentDescription = null
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
         status = text("", 12f, MUTED).apply {
             minimumHeight = dp(48f)
             gravity = Gravity.CENTER_VERTICAL
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
             setOnClickListener {
                 if (store.paused) resumeMonitoring() else showPermissions()
             }
@@ -315,9 +358,9 @@ class KeepOnActivity : Activity() {
             background = lightPool(false)
             setPadding(dp(18f), dp(18f), dp(18f), dp(20f))
         }
-        heroTitle = text("等待应用", 22f, PAPER, serif = true, bold = true)
-        heroPkg = text("离开规则应用后恢复默认", 11f, MUTED, mono = true)
-        heroNum = text("00:30", 46f, BRASS, serif = true)
+        heroTitle = text("等待应用", 22f, PAPER, bold = true)
+        heroPkg = text("离开规则应用后恢复默认", 11f, MUTED)
+        heroNum = text("默认 30 秒", 22f, PAPER)
         heroCard.addView(heroTitle)
         heroCard.addView(
             heroPkg,
@@ -380,6 +423,7 @@ class KeepOnActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(0, dp(8f), 0, dp(8f))
             setOnClickListener { showBaseTimeout() }
+            asButton()
         }
         root.addView(baseView)
 
@@ -388,9 +432,15 @@ class KeepOnActivity : Activity() {
             gravity = Gravity.CENTER
             background = brassButton()
             minimumHeight = dp(52f)
+            contentDescription = "添加应用"
+            asButton()
             setOnClickListener { pickApp() }
             addView(
-                ImageView(this@KeepOnActivity).apply { setImageResource(R.drawable.ic_add) },
+                ImageView(this@KeepOnActivity).apply {
+                    setImageResource(R.drawable.ic_add)
+                    contentDescription = null
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                },
                 LinearLayout.LayoutParams(dp(20f), dp(20f))
             )
             addView(
@@ -430,7 +480,7 @@ class KeepOnActivity : Activity() {
     }
 
     private fun baseText(): String =
-        "离开后恢复 ${formatMs(store.baseTimeout)}   （点击修改）"
+        "离开后恢复 ${humanMs(store.baseTimeout)}   （点击修改）"
 
     private fun reloadStatus() {
         val rule = rules.firstOrNull { it.pkg == store.activePkg && it.enabled }
@@ -454,18 +504,26 @@ class KeepOnActivity : Activity() {
             lit && rule != null -> rule.label
             else -> "等待应用"
         }
-        heroPkg.typeface = if (lit && rule != null) Typeface.MONOSPACE else Typeface.DEFAULT
+        val activeRule = if (lit) rule else null
+        heroPkg.typeface = if (activeRule != null) Typeface.MONOSPACE else Typeface.DEFAULT
         heroPkg.text = when {
-            lit && rule != null -> store.activePkg
+            activeRule != null -> store.activePkg
             store.paused -> "监控已暂停，息屏恢复默认"
             else -> "离开规则应用后恢复默认"
         }
-        val ms = if (lit && rule != null) {
-            if (rule.minutes == RuleStore.NEVER) Int.MAX_VALUE else rule.minutes * 60_000
+        if (activeRule != null) {
+            val ms = if (activeRule.minutes == RuleStore.NEVER) Int.MAX_VALUE
+            else activeRule.minutes * 60_000
+            heroNum.textSize = 46f
+            heroNum.setTextColor(BRASS)
+            heroNum.typeface = Typeface.create("serif", Typeface.NORMAL)
+            heroNum.text = formatMs(ms)
         } else {
-            store.baseTimeout
+            heroNum.textSize = 22f
+            heroNum.setTextColor(PAPER)
+            heroNum.typeface = Typeface.DEFAULT
+            heroNum.text = "默认 ${humanMs(store.baseTimeout)}"
         }
-        heroNum.text = formatMs(ms)
 
         if (lit != lastLit) {
             animateLight(heroCard, lastLit, lit)
@@ -599,30 +657,95 @@ class KeepOnActivity : Activity() {
 
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(18f), dp(10f), dp(18f), 0)
+            setPadding(dp(18f), dp(10f), dp(18f), dp(4f))
         }
 
         val search = EditText(this).apply {
             hint = "搜索应用"
             isSingleLine = true
+            contentDescription = "搜索应用"
         }
-        box.addView(search)
-
-        val listAdapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, filtered)
-        val lv = ListView(this).apply { adapter = listAdapter }
         box.addView(
-            lv,
+            search,
             LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                dp(420f)
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(8f) }
+        )
+
+        val emptyHint = text("没有找到匹配的应用\n试试应用名或包名", 13f, MUTED).apply {
+            gravity = Gravity.CENTER
+            visibility = View.GONE
+        }
+        val lv = ListView(this)
+        val listBox = FrameLayout(this)
+        listBox.addView(
+            lv,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
             )
         )
+        listBox.addView(
+            emptyHint,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER
+            )
+        )
+        val listHeight = minOf(
+            dp(360f),
+            (resources.displayMetrics.heightPixels * 0.38f).toInt()
+        ).coerceAtLeast(dp(150f))
+        box.addView(
+            listBox,
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, listHeight)
+        )
+
+        val itemBackground = TypedValue()
+        theme.resolveAttribute(android.R.attr.selectableItemBackground, itemBackground, true)
+        val listAdapter = object : ArrayAdapter<AppEntry>(this, 0, filtered) {
+            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+                val entry = getItem(position) ?: return View(this@KeepOnActivity)
+                val row = LinearLayout(this@KeepOnActivity).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    minimumHeight = dp(52f)
+                    setPadding(dp(8f), dp(8f), dp(8f), dp(8f))
+                    setBackgroundResource(itemBackground.resourceId)
+                }
+                row.addView(
+                    ImageView(this@KeepOnActivity).apply {
+                        layoutParams = LinearLayout.LayoutParams(dp(32f), dp(32f))
+                        setImageDrawable(iconFor(entry.pkg))
+                        contentDescription = null
+                        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                    }
+                )
+                row.addView(
+                    text(entry.label, 15f, PAPER, bold = true).apply {
+                        maxLines = 1
+                        ellipsize = TextUtils.TruncateAt.END
+                    },
+                    LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                    ).apply { marginStart = dp(12f) }
+                )
+                return row
+            }
+        }
+        lv.adapter = listAdapter
 
         val dialog = AlertDialog.Builder(this)
             .setTitle("选择要常亮的应用")
             .setView(box)
             .setNegativeButton("取消", null)
             .create()
+
+        fun refreshEmpty() {
+            val none = filtered.isEmpty()
+            emptyHint.visibility = if (none) View.VISIBLE else View.GONE
+            lv.visibility = if (none) View.GONE else View.VISIBLE
+        }
+        refreshEmpty()
 
         search.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
@@ -635,6 +758,7 @@ class KeepOnActivity : Activity() {
                         it.pkg.contains(query)
                 }
                 listAdapter.notifyDataSetChanged()
+                refreshEmpty()
             }
             override fun afterTextChanged(s: Editable?) {}
         })
@@ -643,6 +767,10 @@ class KeepOnActivity : Activity() {
             addRule(filtered[position])
             dialog.dismiss()
         }
+        dialog.window?.setSoftInputMode(
+            WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN or
+                WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+        )
         dialog.show()
     }
 
@@ -687,6 +815,8 @@ class KeepOnActivity : Activity() {
                 ImageView(this@KeepOnActivity).apply {
                     layoutParams = LinearLayout.LayoutParams(dp(36f), dp(36f))
                     setImageDrawable(iconFor(rule.pkg))
+                    contentDescription = null
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 }
             )
 
@@ -707,13 +837,14 @@ class KeepOnActivity : Activity() {
                 }
             )
 
-            row.addView(text(rule.minutesText(), 16f, if (active) BRASS else PAPER, serif = true))
+            row.addView(text(rule.minutesText(), 16f, if (active) BRASS else PAPER))
 
             val toggle = Switch(this@KeepOnActivity).apply {
                 isChecked = rule.enabled
-                thumbTintList = switchColors()
-                trackTintList = switchColors()
+                thumbTintList = switchThumbColors()
+                trackTintList = switchTrackColors()
                 minimumHeight = dp(48f)
+                contentDescription = "「${rule.label}」常亮开关"
                 setOnCheckedChangeListener { _, checked ->
                     rule.enabled = checked
                     store.save(rules)
