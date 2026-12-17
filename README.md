@@ -160,3 +160,12 @@ kotlin-tools/
 
 - 仓库内各工具独立版本号：`apps/toolbox/version.properties`
 - 变更记录见 [CHANGELOG.md](CHANGELOG.md)
+
+## 参与和反馈
+
+- 问题与建议欢迎提交 [Issue](https://github.com/cnyet/kotlin-tools/issues)
+- 提交改动前请先跑一遍 `./scripts/build-apk.sh`，并在真机小米 / 澎湃 OS 上确认关键路径
+
+## 许可
+
+本项目以 [MIT License](LICENSE) 开源，Copyright (c) 2026 Yette Hong。
