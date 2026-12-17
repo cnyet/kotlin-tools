@@ -14,6 +14,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.TransitionDrawable
 import android.net.Uri
 import android.os.Build
@@ -59,6 +60,8 @@ class KeepOnActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var lastView: TextView
     private lateinit var heroCard: LinearLayout
+    private lateinit var heroIconFrame: FrameLayout
+    private lateinit var heroIcon: ImageView
     private lateinit var heroTitle: TextView
     private lateinit var heroPkg: TextView
     private lateinit var heroNum: TextView
@@ -77,6 +80,7 @@ class KeepOnActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Pigment.load(this)
         store = RuleStore(this)
         if (!store.hasBase()) {
             val current = Settings.System.getInt(
@@ -139,22 +143,23 @@ class KeepOnActivity : Activity() {
         }
         setGradientCenter(0.12f, 0.40f)
         gradientRadius = dp(300f).toFloat()
-        cornerRadius = dp(4f).toFloat()
-        setStroke(dp(1f), if (active) color(R.color.brass).withAlpha(0x99) else color(R.color.brass).withAlpha(0x2B))
+        cornerRadius = dp(Corner.panel).toFloat()
+        setStroke(dp(Space.hair), if (active) color(R.color.brass).withAlpha(0x99) else color(R.color.brass).withAlpha(0x2B))
     }
 
-    private fun brassButton(): Drawable = GradientDrawable().apply {
-        shape = GradientDrawable.RECTANGLE
-        setColor(color(R.color.brass))
-        cornerRadius = dp(3f).toFloat()
-    }
+    /** 主卡：灯束 + 光池叠在一起，比规则行多一层「主灯」的纵深。 */
+    private fun heroSurface(active: Boolean): Drawable = LayerDrawable(
+        arrayOf(LampConeDrawable(active), lightPool(active))
+    )
+
+    private fun brassButton(): Drawable = BrassButtonDrawable(dp(Corner.control).toFloat())
 
     private fun chipDrawable(selected: Boolean): Drawable = GradientDrawable().apply {
         shape = GradientDrawable.RECTANGLE
-        cornerRadius = dp(3f).toFloat()
+        cornerRadius = dp(Corner.control).toFloat()
         if (selected) setColor(color(R.color.brass)) else {
             setColor(color(R.color.brass).withAlpha(0x12))
-            setStroke(dp(1f), color(R.color.brass).withAlpha(0x66))
+            setStroke(dp(Space.hair), color(R.color.brass).withAlpha(0x66))
         }
     }
 
@@ -183,17 +188,18 @@ class KeepOnActivity : Activity() {
         else -> "${(ms / 1000).coerceAtLeast(1)} 秒"
     }
 
-    /** 灯光在两张 lightPool 之间做 200ms 交叉淡入；系统关闭动画时直接切换。 */
-    private fun animateLight(view: View, wasLit: Boolean, isLit: Boolean) {
-        val target = lightPool(isLit)
+    /** 灯光在两张光池之间交叉淡入；主卡额外带一层灯束。系统关闭动画时直接切换。 */
+    private fun animateLight(view: View, wasLit: Boolean, isLit: Boolean, hero: Boolean = false) {
+        fun surface(lit: Boolean): Drawable = if (hero) heroSurface(lit) else lightPool(lit)
+        val target = surface(isLit)
         if (reduceMotion() || wasLit == isLit) {
             view.background = target
             return
         }
-        val transition = TransitionDrawable(arrayOf(lightPool(wasLit), target))
+        val transition = TransitionDrawable(arrayOf(surface(wasLit), target))
         transition.isCrossFadeEnabled = true
         view.background = transition
-        transition.startTransition(200)
+        transition.startTransition(Motion.lamp.toInt())
     }
 
     private fun updateRowLighting(previousPkg: String) {
@@ -246,29 +252,38 @@ class KeepOnActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
+        val back = text("← 工具箱", Type.small, color(R.color.brass), bold = true).apply {
+            minimumHeight = dp(Space.touch)
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(Space.x3), 0, dp(Space.x3 + 2f), 0)
+            background = GradientDrawable().apply {
+                cornerRadius = dp(Corner.pill).toFloat()
+                setColor(color(R.color.brass).withAlpha(0x14))
+                setStroke(dp(Space.hair), color(R.color.brass).withAlpha(0x3D))
+            }
+            contentDescription = "返回工具箱"
+            asButton()
+            pressFeedback(this, 0.94f)
+            setOnClickListener { finish() }
+        }
         topRow.addView(
-            text("← 工具箱", 12f, color(R.color.brass), bold = true).apply {
-                minimumHeight = dp(48f)
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(0, 0, dp(12f), 0)
-                contentDescription = "返回工具箱"
-                asButton()
-                setOnClickListener { finish() }
-            },
+            back,
             LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, dp(48f)
+                ViewGroup.LayoutParams.WRAP_CONTENT, dp(Space.touch)
             )
         )
         topRow.addView(
             View(this),
             LinearLayout.LayoutParams(0, 1, 1f)
         )
-        topRow.addView(
-            text("常亮规则", 11f, color(R.color.muted)).apply { letterSpacing = 0.12f }
-        )
+        topRow.addView(eyebrow("常亮规则", color(R.color.muted), Type.micro))
         root.addView(topRow)
 
-        root.addView(text("正在留灯", 26f, color(R.color.paper), bold = true))
+        val title = text("正在留灯", Type.headline, color(R.color.paper), bold = true).apply {
+            setPadding(0, dp(Space.x2 + 2f), 0, 0)
+        }
+        root.addView(title)
+        enter(title, 0)
 
         val statusRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -308,37 +323,85 @@ class KeepOnActivity : Activity() {
 
         heroCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = lightPool(false)
-            setPadding(dp(18f), dp(18f), dp(18f), dp(20f))
+            background = heroSurface(false)
+            setPadding(dp(Space.x5), dp(Space.x5), dp(Space.x5), dp(Space.x5 + 2f))
         }
-        heroTitle = text("等待应用", 22f, color(R.color.paper), bold = true)
-        heroPkg = text("离开规则应用后恢复默认", 11f, color(R.color.muted))
-        heroNum = text("默认 30 秒", 22f, color(R.color.paper))
-        heroCard.addView(heroTitle)
-        heroCard.addView(
+        val heroTop = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val heroMeta = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        heroTitle = text("等待应用", Type.title, color(R.color.paper), bold = true)
+        heroPkg = text("离开规则应用后恢复默认", Type.caption, color(R.color.muted))
+        heroMeta.addView(heroTitle)
+        heroMeta.addView(
             heroPkg,
             LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dp(4f) }
+            ).apply { topMargin = dp(Space.x1) }
         )
+        heroTop.addView(
+            heroMeta,
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        )
+
+        heroIconFrame = FrameLayout(this).apply {
+            background = GlassDomeDrawable(dp(Space.hair).toFloat())
+            visibility = View.GONE
+        }
+        heroIcon = ImageView(this).apply {
+            contentDescription = null
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        heroIconFrame.addView(
+            heroIcon,
+            FrameLayout.LayoutParams(dp(34f), dp(34f), Gravity.CENTER)
+        )
+        heroTop.addView(
+            heroIconFrame,
+            LinearLayout.LayoutParams(dp(64f), dp(64f)).apply {
+                marginStart = dp(Space.x3)
+            }
+        )
+        heroCard.addView(heroTop)
+
+        heroNum = text("默认 30 秒", Type.title, color(R.color.paper))
         heroCard.addView(
             heroNum,
             LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dp(12f) }
+            ).apply { topMargin = dp(Space.x4) }
         )
         root.addView(
             heroCard,
             LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = dp(12f) }
+            ).apply { topMargin = dp(Space.x1); bottomMargin = dp(Space.x3) }
         )
+        enter(heroCard, 1)
 
-        root.addView(text("规则", 11f, color(R.color.muted)))
-        emptyView = text("还没有规则\n点下面的按钮，添加第一个应用", 14f, color(R.color.muted)).apply {
+        val rulesHeader = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        rulesHeader.addView(eyebrow("规则", color(R.color.muted)))
+        rulesHeader.addView(
+            View(this).apply {
+                background = GradientDrawable().apply {
+                    setColor(color(R.color.brass).withAlpha(0x2E))
+                }
+            },
+            LinearLayout.LayoutParams(0, dp(Space.hair), 1f).apply {
+                marginStart = dp(Space.x2 + 2f)
+            }
+        )
+        root.addView(rulesHeader)
+        emptyView = text("还没有规则\n点下面的按钮，添加第一个应用", Type.body, color(R.color.muted)).apply {
             gravity = Gravity.CENTER
             visibility = View.GONE
         }
@@ -387,6 +450,7 @@ class KeepOnActivity : Activity() {
             minimumHeight = dp(52f)
             contentDescription = "添加应用"
             asButton()
+            pressFeedback(this, 0.97f)
             setOnClickListener { pickApp() }
             addView(
                 ImageView(this@KeepOnActivity).apply {
@@ -458,6 +522,8 @@ class KeepOnActivity : Activity() {
             else -> "等待应用"
         }
         val activeRule = if (lit) rule else null
+        heroIconFrame.visibility = if (activeRule != null) View.VISIBLE else View.GONE
+        if (activeRule != null) heroIcon.setImageDrawable(iconFor(store.activePkg))
         heroPkg.typeface = if (activeRule != null) Typeface.MONOSPACE else Typeface.DEFAULT
         heroPkg.text = when {
             activeRule != null -> store.activePkg
@@ -479,7 +545,7 @@ class KeepOnActivity : Activity() {
         }
 
         if (lit != lastLit) {
-            animateLight(heroCard, lastLit, lit)
+            animateLight(heroCard, lastLit, lit, hero = true)
             lastLit = lit
         }
         if (store.activePkg != lastActivePkg) {
@@ -765,12 +831,22 @@ class KeepOnActivity : Activity() {
                 tag = rule.pkg
             }
             row.addView(
-                ImageView(this@KeepOnActivity).apply {
-                    layoutParams = LinearLayout.LayoutParams(dp(36f), dp(36f))
-                    setImageDrawable(iconFor(rule.pkg))
-                    contentDescription = null
-                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                }
+                FrameLayout(this@KeepOnActivity).apply {
+                    background = GradientDrawable().apply {
+                        cornerRadius = dp(Corner.plaque * 0.6f).toFloat()
+                        setColor(color(R.color.felt_deep).withAlpha(0x99))
+                        setStroke(dp(Space.hair), color(R.color.brass).withAlpha(0x33))
+                    }
+                    addView(
+                        ImageView(this@KeepOnActivity).apply {
+                            setImageDrawable(iconFor(rule.pkg))
+                            contentDescription = null
+                            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                        },
+                        FrameLayout.LayoutParams(dp(28f), dp(28f), Gravity.CENTER)
+                    )
+                },
+                LinearLayout.LayoutParams(dp(40f), dp(40f))
             )
 
             val meta = LinearLayout(this@KeepOnActivity).apply {
@@ -779,29 +855,29 @@ class KeepOnActivity : Activity() {
             row.addView(
                 meta,
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    marginStart = dp(12f)
+                    marginStart = dp(Space.x3)
                 }
             )
-            meta.addView(text(rule.label, 15f, if (active) color(R.color.paper) else color(R.color.muted), bold = true))
+            meta.addView(text(rule.label, Type.plaque, if (active) color(R.color.paper) else color(R.color.muted), bold = true))
             meta.addView(
-                text(rule.pkg, 10f, color(R.color.muted), mono = true).apply {
+                text(rule.pkg, Type.micro, color(R.color.muted), mono = true).apply {
                     maxLines = 1
                     ellipsize = TextUtils.TruncateAt.END
                 }
             )
 
-            row.addView(text(rule.minutesText(), 16f, if (active) color(R.color.brass) else color(R.color.paper)))
+            row.addView(text(rule.minutesText(), Type.numeric, if (active) color(R.color.brass) else color(R.color.paper)))
             row.addView(
                 text(
                     if (expandedPkg == rule.pkg) "▴" else "▾",
-                    12f, color(R.color.muted)
+                    Type.small, color(R.color.muted)
                 ).apply {
                     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 },
                 LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { marginStart = dp(4f) }
+                ).apply { marginStart = dp(Space.x1) }
             )
 
             val toggle = Switch(this@KeepOnActivity).apply {
@@ -834,7 +910,12 @@ class KeepOnActivity : Activity() {
             if (expandedPkg == rule.pkg) {
                 val panel = LinearLayout(this@KeepOnActivity).apply {
                     orientation = LinearLayout.VERTICAL
-                    setPadding(dp(12f), dp(4f), dp(12f), dp(12f))
+                    setPadding(dp(Space.x3), dp(Space.x2), dp(Space.x3), dp(Space.x3))
+                    background = GradientDrawable().apply {
+                        cornerRadius = dp(Corner.control).toFloat()
+                        setColor(color(R.color.felt_deep).withAlpha(0xCC))
+                        setStroke(dp(Space.hair), color(R.color.brass).withAlpha(0x2B))
+                    }
                 }
                 val rows = listOf(
                     LinearLayout(this@KeepOnActivity).apply { orientation = LinearLayout.HORIZONTAL },
@@ -844,15 +925,16 @@ class KeepOnActivity : Activity() {
                 fun chip(value: Int): TextView {
                     val chipLabel = if (value == RuleStore.NEVER) "永不" else "$value 分"
                     return text(
-                        chipLabel, 12f,
+                        chipLabel, Type.small,
                         if (rule.minutes == value) color(R.color.felt) else color(R.color.paper),
                         bold = true
                     ).apply {
                         background = chipDrawable(rule.minutes == value)
                         gravity = Gravity.CENTER
-                        minimumHeight = dp(48f)
-                        setPadding(dp(8f), 0, dp(8f), 0)
+                        minimumHeight = dp(Space.touch)
+                        setPadding(dp(Space.x2), 0, dp(Space.x2), 0)
                         asButton()
+                        pressFeedback(this, 0.94f)
                         setOnClickListener {
                             rule.minutes = value
                             expandedPkg = null
@@ -907,7 +989,13 @@ class KeepOnActivity : Activity() {
                     )
                 )
                 rows.forEach { panel.addView(it) }
-                container.addView(panel)
+                container.addView(
+                    panel,
+                    LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                    ).apply { topMargin = dp(Space.x2) }
+                )
             }
 
             return container

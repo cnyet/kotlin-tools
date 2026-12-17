@@ -14,7 +14,6 @@ import android.os.Process
 import android.provider.Settings
 import android.text.TextUtils
 import android.view.Gravity
-import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -22,13 +21,19 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import java.util.Locale
 
-/** 工具箱首页：三列玻璃展柜，工具按类别立在黄铜层板上。 */
+/**
+ * 工具箱首页：毡面阅览室里的一座三列玻璃展柜。
+ * 眉题 → 主标题 → 在架状态 → 分类黄铜牌 → 展牌与层板 → 铜线页脚。
+ */
 class ToolboxActivity : Activity() {
 
     private lateinit var store: RuleStore
-    private lateinit var root: LinearLayout
+    private lateinit var root: FrameLayout
     private lateinit var content: LinearLayout
+    private var headerStatus: TextView? = null
+    private var headerDot: View? = null
     private val statusViews = mutableMapOf<String, TextView>()
     private val statusDots = mutableMapOf<String, View>()
     private val handler = Handler(Looper.getMainLooper())
@@ -41,6 +46,7 @@ class ToolboxActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Pigment.load(this)
         store = RuleStore(this)
         setContentView(buildRoot())
         applyInsets()
@@ -54,6 +60,11 @@ class ToolboxActivity : Activity() {
         updateStatuses()
         handler.removeCallbacks(ticker)
         handler.post(ticker)
+    }
+
+    override fun onPause() {
+        handler.removeCallbacks(ticker)
+        super.onPause()
     }
 
     /** 从工具箱打开时补拉一次监控服务（暂停中则不拉起）。 */
@@ -73,17 +84,11 @@ class ToolboxActivity : Activity() {
         ) == AppOpsManager.MODE_ALLOWED
     }
 
-    override fun onPause() {
-        handler.removeCallbacks(ticker)
-        super.onPause()
-    }
-
-    // ---------- 书架 ----------
+    // ---------- 展柜 ----------
 
     private fun buildRoot(): View {
-        root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = ReadingRoomBackdropDrawable()
+        root = FrameLayout(this).apply {
+            background = ReadingRoomBackdropDrawable(dp(3f).toFloat())
         }
         val scroll = ScrollView(this).apply {
             isFillViewport = true
@@ -91,8 +96,8 @@ class ToolboxActivity : Activity() {
         }
         content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            val side = sideInset(18f)
-            setPadding(side, dp(16f), side, dp(30f))
+            val side = sideInset(Space.x5)
+            setPadding(side, dp(Space.x6), side, dp(Space.x8))
         }
         scroll.addView(
             content,
@@ -103,35 +108,20 @@ class ToolboxActivity : Activity() {
         )
         root.addView(
             scroll,
-            LinearLayout.LayoutParams(
+            FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
         )
 
-        content.addView(text("工具箱", 30f, color(R.color.paper), bold = true))
-        content.addView(
-            text("阅览室工具架 · 三列玻璃展柜", 11f, color(R.color.muted)).apply {
-                letterSpacing = 0.06f
-                setPadding(0, dp(6f), 0, 0)
-            }
-        )
-        content.addView(
-            View(this).apply {
-                background = GradientDrawable().apply { setColor(color(R.color.brass).withAlpha(0x38)) }
-            },
-            LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(1f)
-            ).apply {
-                topMargin = dp(16f)
-                bottomMargin = dp(4f)
-            }
-        )
+        val masthead = buildMasthead()
+        content.addView(masthead)
+        enter(masthead, 0)
 
         val groups = ToolCatalog.grouped()
         if (groups.isEmpty()) {
             content.addView(
-                text("书架还是空的", 14f, color(R.color.muted)).apply {
+                text("书架还是空的", Type.body, color(R.color.muted)).apply {
                     gravity = Gravity.CENTER
                     setPadding(0, dp(80f), 0, dp(80f))
                 },
@@ -141,66 +131,128 @@ class ToolboxActivity : Activity() {
                 )
             )
         } else {
-            groups.forEach { (category, tools) -> addShelf(category, tools) }
+            groups.forEachIndexed { index, (category, tools) ->
+                addShelf(index, category, tools)
+            }
         }
 
-        content.addView(
-            text("工具按类别上架 · 新工具会出现在这里", 11f, color(R.color.last_action)).apply {
-                gravity = Gravity.CENTER
-                letterSpacing = 0.04f
-                setPadding(0, dp(8f), 0, 0)
-            }
-        )
+        val footer = buildFooter()
+        content.addView(footer)
+        enter(footer, 6)
         return root
     }
 
-    private fun addShelf(category: ToolCategory, tools: List<Tool>) {
-        val labelRow = LinearLayout(this).apply {
+    private fun buildMasthead(): View {
+        val block = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+
+        block.addView(eyebrow("READING ROOM", color(R.color.brass).withAlpha(0xC0)))
+
+        block.addView(
+            text("工具箱", Type.masthead, color(R.color.paper), bold = true).apply {
+                setPadding(0, dp(Space.x1), 0, 0)
+            }
+        )
+        block.addView(
+            text("三列玻璃展柜 · 工具按类别上架", Type.small, color(R.color.muted)).apply {
+                setPadding(0, dp(Space.x1 + 2f), 0, 0)
+            }
+        )
+
+        val pill = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = GradientDrawable().apply {
+                cornerRadius = dp(Corner.pill).toFloat()
+                setColor(color(R.color.brass).withAlpha(0x14))
+                setStroke(dp(Space.hair), color(R.color.brass).withAlpha(0x3D))
+            }
+            setPadding(dp(Space.x3), dp(7f), dp(Space.x3 + 2f), dp(7f))
+        }
+        val dot = View(this).apply {
+            background = dotDrawable(color(R.color.lamp_off))
+        }
+        pill.addView(
+            dot,
+            LinearLayout.LayoutParams(dp(7f), dp(7f)).apply {
+                marginEnd = dp(Space.x2)
+                gravity = Gravity.CENTER_VERTICAL
+            }
+        )
+        val pillText = text("", Type.caption, color(R.color.muted)).apply {
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        }
+        pill.addView(pillText)
+        headerDot = dot
+        headerStatus = pillText
+        block.addView(
+            pill,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(Space.x4) }
+        )
+
+        block.addView(
+            buildBrassRule(),
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(Space.x1)
+            ).apply { topMargin = dp(Space.x5) }
+        )
+        return block
+    }
+
+    /** 铜线：左端一枚铜点，右侧一条渐隐发丝线。 */
+    private fun buildBrassRule(): View {
+        val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        labelRow.addView(
-            text(category.label, 10f, color(R.color.brass), bold = true).apply {
-                letterSpacing = 0.14f
-                setPadding(dp(8f), dp(4f), dp(8f), dp(4f))
-                background = GradientDrawable().apply {
-                    cornerRadius = dp(2f).toFloat()
-                    setColor(0x1F0C1814)
-                    setStroke(dp(1f), color(R.color.brass).withAlpha(0x66))
-                }
-            }
+        row.addView(
+            View(this).apply { background = dotDrawable(color(R.color.brass)) },
+            LinearLayout.LayoutParams(dp(5f), dp(5f))
         )
-        labelRow.addView(
+        row.addView(
             View(this).apply {
-                background = GradientDrawable().apply { setColor(color(R.color.brass).withAlpha(0x2E)) }
+                background = GradientDrawable().apply {
+                    setColor(color(R.color.brass).withAlpha(0x55))
+                }
             },
-            LinearLayout.LayoutParams(0, dp(1f), 1f).apply {
-                marginStart = dp(10f)
+            LinearLayout.LayoutParams(0, dp(Space.hair), 1f).apply {
+                marginStart = dp(Space.x2)
             }
         )
+        return row
+    }
+
+    private fun addShelf(index: Int, category: ToolCategory, tools: List<Tool>) {
+        val labelRow = buildSectionHeader(index, category, tools.size)
         content.addView(
             labelRow,
             LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply {
-                topMargin = dp(14f)
-                bottomMargin = dp(8f)
+                topMargin = dp(if (index == 0) Space.x6 else Space.x6 + Space.x1)
+                bottomMargin = dp(Space.x3)
             }
         )
+        enter(labelRow, index + 1)
 
         val columnWidth = (
-            (resources.displayMetrics.widthPixels - sideInset(18f) * 2 - dp(24f)) / 3
-        ).coerceAtLeast(dp(72f))
-        var index = 0
-        while (index < tools.size) {
-            val rowTools = tools.subList(index, minOf(index + 3, tools.size))
+            resources.displayMetrics.widthPixels - sideInset(Space.x5) * 2 - dp(Space.x6)
+        ) / 3
+        val gutter = dp(Space.x3)
+        val widthSpec = View.MeasureSpec.makeMeasureSpec(columnWidth, View.MeasureSpec.EXACTLY)
+
+        var cursor = 0
+        var rowIndex = 0
+        while (cursor < tools.size) {
+            val rowTools = tools.subList(cursor, minOf(cursor + 3, tools.size))
             val tiles = rowTools.map { toolTile(it) }
-            val widthSpec = View.MeasureSpec.makeMeasureSpec(columnWidth, View.MeasureSpec.EXACTLY)
             tiles.forEach { tile ->
                 tile.measure(widthSpec, View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
             }
-            val rowHeight = tiles.maxOf { it.measuredHeight }.coerceAtLeast(dp(146f))
+            val rowHeight = tiles.maxOf { it.measuredHeight }.coerceAtLeast(dp(178f))
             tiles.forEach { tile ->
                 val gap = tile.tag as? View ?: return@forEach
                 gap.layoutParams = LinearLayout.LayoutParams(1, rowHeight - tile.measuredHeight)
@@ -208,12 +260,12 @@ class ToolboxActivity : Activity() {
 
             val slots = mutableListOf<View>()
             if (rowTools.size == 1) {
-                slots.add(emptySlot())
+                slots.add(emptySlot(rowHeight))
                 slots.add(tiles[0])
-                slots.add(emptySlot())
+                slots.add(emptySlot(rowHeight))
             } else {
                 slots.addAll(tiles)
-                while (slots.size < 3) slots.add(emptySlot())
+                while (slots.size < 3) slots.add(emptySlot(rowHeight))
             }
 
             val row = LinearLayout(this).apply {
@@ -222,7 +274,7 @@ class ToolboxActivity : Activity() {
             }
             slots.forEachIndexed { column, slot ->
                 if (column > 0) {
-                    row.addView(View(this), LinearLayout.LayoutParams(dp(12f), 1))
+                    row.addView(View(this), LinearLayout.LayoutParams(gutter, 1))
                 }
                 row.addView(slot, LinearLayout.LayoutParams(0, rowHeight, 1f))
             }
@@ -233,32 +285,103 @@ class ToolboxActivity : Activity() {
                     rowHeight
                 )
             )
+            enter(row, index + 2 + rowIndex)
+
             content.addView(
                 View(this).apply { background = ShelfPlankDrawable(dp(2f).toFloat()) },
-                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(18f))
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(24f)
+                ).apply { topMargin = dp(2f) }
             )
-            content.addView(View(this), LinearLayout.LayoutParams(1, dp(12f)))
-            index += 3
+            content.addView(View(this), LinearLayout.LayoutParams(1, dp(Space.x3)))
+
+            cursor += 3
+            rowIndex++
         }
     }
 
-    private fun emptySlot(): View {
-        val slot = FrameLayout(this).apply {
-            background = GlassPlaqueDrawable(dp(8f).toFloat(), false, dp(1f).toFloat())
-            elevation = dp(1f).toFloat()
-            outlineProvider = roundedOutline(dp(8f))
+    private fun buildSectionHeader(index: Int, category: ToolCategory, count: Int): View {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
         }
-        slot.addView(
-            text("待上架", 10f, color(R.color.muted).withAlpha(0xCC)).apply {
+        row.addView(
+            text(
+                String.format(Locale.US, "%02d", index + 1),
+                Type.micro, color(R.color.brass).withAlpha(0x99), mono = true
+            ),
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { marginEnd = dp(Space.x2 + 2f) }
+        )
+        row.addView(
+            text(category.label, Type.micro, color(R.color.brass), bold = true, tracking = 0.16f).apply {
+                background = engravedPlaque()
+                setPadding(dp(Space.x2), dp(4f), dp(Space.x2), dp(4f))
+            }
+        )
+        row.addView(
+            View(this).apply {
+                background = GradientDrawable().apply {
+                    setColor(color(R.color.brass).withAlpha(0x2E))
+                }
+            },
+            LinearLayout.LayoutParams(0, dp(Space.hair), 1f).apply {
+                marginStart = dp(Space.x2 + 2f)
+            }
+        )
+        row.addView(
+            text(
+                String.format(Locale.US, "%02d", count),
+                Type.micro, color(R.color.muted), mono = true
+            ),
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { marginStart = dp(Space.x2 + 2f) }
+        )
+        return row
+    }
+
+    /** 嵌在毡面里的黄铜小铭牌：深底、铜边、内阴影感。 */
+    private fun engravedPlaque(): GradientDrawable = GradientDrawable().apply {
+        cornerRadius = dp(Corner.control).toFloat()
+        setColor(color(R.color.felt_deep).withAlpha(0xCC))
+        setStroke(dp(Space.hair), color(R.color.brass).withAlpha(0x4D))
+    }
+
+    private fun emptySlot(rowHeight: Int): View {
+        val slot = FrameLayout(this).apply {
+            background = GhostPlaqueDrawable(dp(Corner.plaque).toFloat(), dp(Space.hair).toFloat())
+            outlineProvider = roundedOutline(dp(Corner.plaque))
+        }
+        val hint = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+        }
+        hint.addView(
+            text("＋", 16f, color(R.color.brass).withAlpha(0x66)).apply {
+                gravity = Gravity.CENTER
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }
+        )
+        hint.addView(
+            text("待上架", Type.micro, color(R.color.muted).withAlpha(0xCC)).apply {
                 letterSpacing = 0.12f
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            },
+                setPadding(0, dp(Space.x1), 0, 0)
+            }
+        )
+        slot.addView(
+            hint,
             FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.CENTER
             )
         )
+        slot.minimumHeight = rowHeight
         return slot
     }
 
@@ -266,58 +389,48 @@ class ToolboxActivity : Activity() {
         val tile = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            minimumHeight = dp(146f)
-            setPadding(dp(10f), dp(10f), dp(10f), dp(10f))
-            background = GlassPlaqueDrawable(dp(8f).toFloat(), true, dp(1f).toFloat())
+            minimumHeight = dp(178f)
+            setPadding(dp(Space.x2 + 2f), dp(Space.x3), dp(Space.x2 + 2f), dp(Space.x3))
+            background = GlassPlaqueDrawable(dp(Corner.plaque).toFloat(), true, dp(Space.hair).toFloat())
             foreground = RippleDrawable(
-                ColorStateList.valueOf(color(R.color.brass).withAlpha(0x30)),
+                ColorStateList.valueOf(color(R.color.brass).withAlpha(0x2E)),
                 null,
-                roundedMask(dp(8f))
+                roundedMask(dp(Corner.plaque))
             )
-            elevation = dp(5f).toFloat()
-            outlineProvider = roundedOutline(dp(8f))
+            elevation = dp(6f).toFloat()
+            outlineProvider = roundedOutline(dp(Corner.plaque))
             isClickable = true
             isFocusable = true
             asButton()
             setOnClickListener { startActivity(tool.launch(this@ToolboxActivity)) }
-            setOnTouchListener { view, event ->
-                if (!reduceMotion()) {
-                    when (event.actionMasked) {
-                        MotionEvent.ACTION_DOWN ->
-                            view.animate().scaleX(0.97f).scaleY(0.97f).setDuration(70L).start()
-                        MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL ->
-                            view.animate().scaleX(1f).scaleY(1f).setDuration(120L).start()
-                    }
-                }
-                false
-            }
+            pressFeedback(this)
         }
 
         val dome = FrameLayout(this).apply {
-            background = GlassDomeDrawable(dp(1f).toFloat())
+            background = GlassDomeDrawable(dp(Space.hair).toFloat())
             addView(
                 ImageView(this@ToolboxActivity).apply {
                     setImageResource(tool.iconRes)
                     contentDescription = null
                     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 },
-                FrameLayout.LayoutParams(dp(32f), dp(32f), Gravity.CENTER)
+                FrameLayout.LayoutParams(dp(30f), dp(30f), Gravity.CENTER)
             )
         }
         tile.addView(
             dome,
-            LinearLayout.LayoutParams(dp(48f), dp(48f)).apply {
+            LinearLayout.LayoutParams(dp(52f), dp(52f)).apply {
                 gravity = Gravity.CENTER_HORIZONTAL
             }
         )
         tile.addView(
-            text(tool.title, 15f, color(R.color.paper), bold = true).apply {
+            text(tool.title, Type.plaque, color(R.color.paper), bold = true).apply {
                 gravity = Gravity.CENTER
-                setPadding(0, dp(9f), 0, 0)
+                setPadding(0, dp(Space.x2 + 2f), 0, 0)
             }
         )
         tile.addView(
-            text(tool.summary, 11f, color(R.color.muted)).apply {
+            text(tool.summary, Type.caption, color(R.color.muted)).apply {
                 gravity = Gravity.CENTER
                 maxLines = 2
                 ellipsize = TextUtils.TruncateAt.END
@@ -331,11 +444,13 @@ class ToolboxActivity : Activity() {
 
         tile.addView(
             View(this).apply {
-                background = GradientDrawable().apply { setColor(color(R.color.brass).withAlpha(0x30)) }
+                background = GradientDrawable().apply {
+                    setColor(color(R.color.brass).withAlpha(0x33))
+                }
             },
             LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(1f)
-            ).apply { topMargin = dp(10f) }
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(Space.hair)
+            ).apply { topMargin = dp(Space.x2) }
         )
 
         val statusRow = LinearLayout(this).apply {
@@ -353,7 +468,7 @@ class ToolboxActivity : Activity() {
                 gravity = Gravity.CENTER_VERTICAL
             }
         )
-        val status = text("", 11f, color(R.color.muted)).apply {
+        val status = text("", Type.caption, color(R.color.muted)).apply {
             maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
             visibility = View.GONE
@@ -365,15 +480,59 @@ class ToolboxActivity : Activity() {
             LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dp(8f) }
+            ).apply { topMargin = dp(Space.x2) }
         )
         statusViews[tool.id] = status
         statusDots[tool.id] = dot
         return tile
     }
 
+    private fun buildFooter(): View {
+        val footer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(0, dp(Space.x6), 0, 0)
+        }
+        footer.addView(
+            View(this).apply {
+                background = GradientDrawable().apply {
+                    setColor(color(R.color.brass).withAlpha(0x2E))
+                }
+            },
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(Space.hair)
+            )
+        )
+        footer.addView(
+            text("新工具加一条目录即可上架", Type.caption, color(R.color.last_action)).apply {
+                gravity = Gravity.CENTER
+                letterSpacing = 0.04f
+                setPadding(0, dp(Space.x4), 0, 0)
+            }
+        )
+        footer.addView(
+            text("READING ROOM · TOOLBOX", Type.micro, color(R.color.muted).withAlpha(0x8C)).apply {
+                gravity = Gravity.CENTER
+                letterSpacing = 0.18f
+                setPadding(0, dp(Space.x1 + 2f), 0, 0)
+            }
+        )
+        return footer
+    }
+
     private fun updateStatuses() {
-        ToolCatalog.tools.forEach { tool ->
+        val tools = ToolCatalog.tools
+        val litTool = tools.firstOrNull { it.lit?.invoke(store) == true }
+        headerStatus?.text = when {
+            litTool != null -> "在架 ${tools.size} 件 · ${litTool.title}常亮中"
+            store.paused -> "在架 ${tools.size} 件 · 监控已暂停"
+            else -> "在架 ${tools.size} 件 · 全部待命"
+        }
+        headerDot?.background = dotDrawable(
+            if (litTool != null) color(R.color.brass) else color(R.color.lamp_off).withAlpha(0x99)
+        )
+
+        tools.forEach { tool ->
             val view = statusViews[tool.id] ?: return@forEach
             val dot = statusDots[tool.id]
             val value = tool.status?.invoke(store) ?: ""
