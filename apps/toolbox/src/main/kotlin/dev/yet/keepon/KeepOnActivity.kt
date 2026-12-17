@@ -333,6 +333,7 @@ class KeepOnActivity : Activity() {
             minimumHeight = dp(48f)
             gravity = Gravity.CENTER_VERTICAL
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            asButton()
             setOnClickListener {
                 if (store.paused) resumeMonitoring() else showPermissions()
             }
@@ -863,6 +864,7 @@ class KeepOnActivity : Activity() {
                 expandedPkg = if (expandedPkg == rule.pkg) null else rule.pkg
                 notifyDataSetChanged()
             }
+            row.asButton()
             container.addView(row)
 
             if (expandedPkg == rule.pkg) {
@@ -886,6 +888,7 @@ class KeepOnActivity : Activity() {
                         gravity = Gravity.CENTER
                         minimumHeight = dp(48f)
                         setPadding(dp(8f), 0, dp(8f), 0)
+                        asButton()
                         setOnClickListener {
                             rule.minutes = value
                             expandedPkg = null
@@ -917,6 +920,7 @@ class KeepOnActivity : Activity() {
                     gravity = Gravity.CENTER
                     minimumHeight = dp(48f)
                     setPadding(dp(8f), 0, dp(8f), 0)
+                    asButton()
                     setOnClickListener {
                         rules.removeAll { it.pkg == rule.pkg }
                         expandedPkg = null

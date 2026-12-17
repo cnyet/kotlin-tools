@@ -166,29 +166,39 @@ class ToolboxActivity : Activity() {
             }
         )
 
+        val columnWidth = ((resources.displayMetrics.widthPixels - dp(40f) - dp(12f)) / 2)
+            .coerceAtLeast(dp(96f))
         var index = 0
         while (index < tools.size) {
+            val rowTools = tools.subList(index, minOf(index + 2, tools.size))
+            val tiles = rowTools.map { toolTile(it) }
+            val widthSpec = View.MeasureSpec.makeMeasureSpec(columnWidth, View.MeasureSpec.EXACTLY)
+            tiles.forEach { tile ->
+                tile.measure(widthSpec, View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+            }
+            val rowHeight = tiles.maxOf { it.measuredHeight }.coerceAtLeast(dp(124f))
+            tiles.forEach { tile ->
+                val gap = tile.tag as? View ?: return@forEach
+                gap.layoutParams = LinearLayout.LayoutParams(1, rowHeight - tile.measuredHeight)
+            }
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 isBaselineAligned = false
             }
-            for (column in 0 until 2) {
-                val tool = tools.getOrNull(index + column)
-                row.addView(
-                    if (tool != null) toolTile(tool) else View(this),
-                    LinearLayout.LayoutParams(
-                        0, ViewGroup.LayoutParams.MATCH_PARENT, 1f
-                    )
-                )
-                if (column == 0) {
-                    row.addView(View(this), LinearLayout.LayoutParams(dp(12f), 1))
-                }
-            }
+            row.addView(
+                tiles[0],
+                LinearLayout.LayoutParams(0, rowHeight, 1f)
+            )
+            row.addView(View(this), LinearLayout.LayoutParams(dp(12f), 1))
+            row.addView(
+                tiles.getOrNull(1) ?: View(this),
+                LinearLayout.LayoutParams(0, rowHeight, 1f)
+            )
             content.addView(
                 row,
                 LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
+                    rowHeight
                 )
             )
             index += 2
@@ -233,7 +243,9 @@ class ToolboxActivity : Activity() {
                 setPadding(0, dp(4f), 0, 0)
             }
         )
-        tile.addView(View(this), LinearLayout.LayoutParams(1, 0, 1f))
+        val gap = View(this)
+        tile.addView(gap, LinearLayout.LayoutParams(1, 0))
+        tile.tag = gap
         val status = text("", 10f, MUTED).apply {
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
