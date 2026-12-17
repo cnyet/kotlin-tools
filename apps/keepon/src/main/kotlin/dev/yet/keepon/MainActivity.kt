@@ -121,9 +121,7 @@ class MainActivity : Activity() {
         actionHandled = true
         when (action) {
             ActionReceiver.ACTION_TOGGLE -> {
-                store.paused = !store.paused
-                ActionReceiver.refreshService(this)
-                KeepOnWidget.update(this, store)
+                ActionReceiver.toggle(this)
                 finish()
             }
             ActionReceiver.ACTION_ADD -> pendingAdd = true
@@ -328,7 +326,9 @@ class MainActivity : Activity() {
         status = text("", 12f, MUTED).apply {
             minimumHeight = dp(48f)
             gravity = Gravity.CENTER_VERTICAL
-            setOnClickListener { showPermissions() }
+            setOnClickListener {
+                if (store.paused) resumeMonitoring() else showPermissions()
+            }
         }
         statusRow.addView(lamp)
         statusRow.addView(
@@ -477,7 +477,7 @@ class MainActivity : Activity() {
             !Settings.System.canWrite(this) ||
             !hasNotifPermission()
         status.text = when {
-            store.paused -> "已暂停 · 点通知栏或小组件恢复"
+            store.paused -> "已暂停 · 点这里恢复监控"
             permissionMissing -> "权限待处理 · 点这里检查"
             lit && rule != null -> "生效中 · ${rule.label} · ${rule.minutesText()}"
             !serviceRunning() -> "后台服务未运行 · 点这里查看设置"
@@ -524,9 +524,17 @@ class MainActivity : Activity() {
         reloadStatus()
     }
 
+    private fun resumeMonitoring() {
+        store.paused = false
+        ActionReceiver.resume(this, store)
+        syncService()
+        reloadStatus()
+    }
+
     private fun syncService() {
         val intent = Intent(this, WatchService::class.java)
-        val ready = store.hasAny() && hasUsageAccess() && Settings.System.canWrite(this)
+        val ready = !store.paused && store.hasAny() &&
+            hasUsageAccess() && Settings.System.canWrite(this)
         if (ready) {
             if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
         } else {

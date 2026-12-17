@@ -35,6 +35,10 @@ class WatchService : Service() {
 
     private val tick = object : Runnable {
         override fun run() {
+            if (store.paused) {
+                stopForPause()
+                return
+            }
             try {
                 evaluate()
             } catch (t: Throwable) {
@@ -57,10 +61,15 @@ class WatchService : Service() {
         lastPoll = System.currentTimeMillis()
         handler.post(tick)
         Log.d(TAG, "service started")
+        if (store.paused) stopForPause()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_REFRESH) {
+            if (store.paused) {
+                stopForPause()
+                return START_NOT_STICKY
+            }
             appliedSig = ""
             getSystemService(NotificationManager::class.java)
                 .notify(
@@ -76,6 +85,26 @@ class WatchService : Service() {
     override fun onDestroy() {
         handler.removeCallbacks(tick)
         super.onDestroy()
+    }
+
+    /** 暂停时的兜底：恢复基准息屏，移除通知并退出。 */
+    private fun stopForPause() {
+        if (Settings.System.canWrite(this)) {
+            try {
+                Settings.System.putInt(
+                    contentResolver, Settings.System.SCREEN_OFF_TIMEOUT, store.baseTimeout
+                )
+            } catch (_: Exception) {
+            }
+        }
+        store.activePkg = ""
+        store.widgetTitle = "已暂停"
+        store.widgetSub = "点按恢复常亮"
+        store.widgetLit = false
+        store.last = "${SimpleDateFormat("HH:mm:ss", Locale.CHINA).format(Date())}  已暂停，监控服务已停止"
+        KeepOnWidget.update(this, store)
+        stopForeground(Service.STOP_FOREGROUND_REMOVE)
+        stopSelf()
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
