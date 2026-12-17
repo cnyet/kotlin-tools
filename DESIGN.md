@@ -1,6 +1,6 @@
 ---
 name: "工具箱 (Toolbox)"
-description: "A reading-room toolbox: the home is a felt bookshelf of tools on brass planks; the KeepOn tool itself is a night reading desk with dark felt, warm brass light, hairline rules, and state carried by light plus text."
+description: "A reading-room toolbox: the home is a three-column felt display cabinet of smoked-glass tool plaques on brass planks; the KeepOn tool itself is a night reading desk with dark felt, warm brass light, hairline rules, and state carried by light plus text."
 colors:
   felt: "#1E3A32"
   tile: "#223D34"
@@ -111,7 +111,7 @@ components:
 
 **Creative North Star: "阅览室台灯 / The Reading Lamp"**
 
-The product is a reading-room toolbox. Its home is a felt bookshelf: tools stand as dark tiles on brass planks, grouped by category, with the same deep green wool-felt ground that fills every screen. Opening a tool enters its desk.
+The product is a reading-room toolbox. Its home is a felt display cabinet: three columns of smoked-glass tool plaques stand on brass planks, grouped by category, under the same deep green wool-felt ground that fills every screen. Empty bays stay as quiet glass outlines, so the cabinet reads as a collection with room to grow. Opening a tool enters its desk.
 
 In the 常亮规则 tool, the screen is a night reading desk. Rules are loose leaves laid on dark green wool felt; the one that currently owns the screen is lit by a single warm desk lamp. There is no settings-card grid, no light surface, no stack of filled rectangles competing for attention — the felt stays dark and the information sits directly on it, separated by 1dp brass hairlines and a compact row rhythm. The lamp is not decoration: it is the entire state language. When a rule takes effect, a radial pool of warm brass light falls on its row and on the hero card; when the app leaves the foreground, the light is withdrawn and the felt returns to rest.
 
@@ -190,25 +190,27 @@ The target Xiaomi / HyperOS device does not render a separate serif face for Chi
 
 A single vertical `LinearLayout` fills the screen edge-to-edge. Root padding is 20dp on each side, 8dp at the top and 16dp at the bottom, plus the system window insets added on top — the lamp never sits under the status bar or navigation bar. The stack, top to bottom: a 48dp top row with the 12sp bold Brass `← 工具箱` back control (contentDescription `返回工具箱`) on the left and the 11sp Dim Sage `常亮规则` tool label on the right; the 26sp title; a 48dp-minimum status row with a 12dp lamp dot and an 8dp gap; a single-line last-action caption with 14dp bottom padding; the hero light-pool card (18dp / 18dp / 18dp / 20dp inner padding, 12dp bottom margin) whose 46sp brass serif countdown lights only for an active rule (idle and paused drop to 22sp Paper sans `默认 30 秒`); the `规则` caption; the rule `ListView` with 1dp brass dividers and a 6dp top margin; a 1dp brass hairline; the 48dp-minimum base-timeout row (8dp vertical padding); and a full-width 52dp brass button with a 6dp top margin.
 
-The rule list and the empty-state view share `layout_weight = 1`, so the footer stays pinned at the bottom while the list absorbs the remaining height. This is a compact, single-column density: 58dp rows, 36dp app icons, 10dp / 12dp row padding, 12dp between an icon and its label, 8dp before a switch. There is no grid, no multi-column card layout, and no horizontally scrolling surface. The two duration-chip rows wrap within the expanded panel at 6dp chip gaps and 48dp chip minimums.
+The rule list and the empty-state view share `layout_weight = 1`, so the footer stays pinned at the bottom while the list absorbs the remaining height. The KeepOn desk is a compact, single-column density: 58dp rows, 36dp app icons, 10dp / 12dp row padding, 12dp between an icon and its label, 8dp before a switch. There is no grid or multi-column card layout on the tool page; the toolbox home has its own three-column cabinet rhythm, described under Toolbox Shelf. The two duration-chip rows wrap within the expanded panel at 6dp chip gaps and 48dp chip minimums.
 
 Other surfaces inherit the same rhythm: the home widget is a 180×72dp minimum, 3×1 target cells, horizontally resizable, with 12dp padding and 10dp between lamp and text. The add-app picker and permission dialogs are platform `AlertDialog`s — 18dp / 10dp padding on the search box, a responsive list height (38% of screen height, clamped to 150–360dp), 52dp rows with 32dp real app icons, and a centered `没有找到匹配的应用` hint when search has no results — not custom sheets.
 
 ## Elevation & Depth
 
-There are no shadows anywhere in this system — no `elevation`, no shadow drawables, no drop-shadow CSS. Depth is built from tonal layering and light: the #1E3A32 felt ground, a radial brass pool painted over it, and a 1dp brass stroke that reads as a pencilled rule on the desk. The lit pool is defined by its center at (0.12, 0.40), a 300dp radius, and three brass stops — active `0x4DF2B45C → 0x14F2B45C → 0x00F2B45C`, idle `0x26F2B45C → 0x0AF2B45C → 0x00F2B45C`; its stroke goes from `0x2BF2B45C` at rest to `0x99F2B45C` when lit.
+On the KeepOn desk there are no shadows: no `elevation`, no shadow drawables, no drop-shadow CSS. Depth is built from tonal layering and light: the #1E3A32 felt ground, a radial brass pool painted over it, and a 1dp brass stroke that reads as a pencilled rule on the desk. The lit pool is defined by its center at (0.12, 0.40), a 300dp radius, and three brass stops — active `0x4DF2B45C → 0x14F2B45C → 0x00F2B45C`, idle `0x26F2B45C → 0x0AF2B45C → 0x00F2B45C`; its stroke goes from `0x2BF2B45C` at rest to `0x99F2B45C` when lit.
+
+The toolbox home is the deliberate exception. It is a physical cabinet, so its smoked-glass plaques carry a soft elevation shadow, a specular diagonal, an inner bottom shadow and a brass bevel; the brass plank carries its own short cast shadow. This depth is structural, not decorative lift: it makes the glass read as glass and the tools as objects sitting on a shelf. The KeepOn desk stays flat.
 
 When state changes, the light does not blink: two pools crossfade over 200ms with a `TransitionDrawable` (`isCrossFadeEnabled = true`). If the system reports `ANIMATOR_DURATION_SCALE == 0`, the transition is skipped and the pool swaps instantly. That is the only motion in the interface.
 
 ### Named Rules
 
-**The No-Shadow Rule.** Nothing casts a shadow. A card is not raised; it is a region of felt with a hairline and, when active, a pool of light. Never introduce elevation to show importance.
+**The No-Shadow Rule.** On the KeepOn desk, nothing casts a shadow. A card is not raised; it is a region of felt with a hairline and, when active, a pool of light. Never introduce elevation to show importance there. The toolbox home is the one exception: glass plaques and the brass plank may use the soft, offset shadows that make the cabinet physically legible.
 
 **The Gentle-Light Rule.** The lamp moves between rows in 200ms, never instantly and never with a bounce. Respect the reduce-motion gate: when the system disables animations, set the pool directly and move on.
 
 ## Shapes
 
-The form language is restrained and rectangular: 3dp corners on the brass button and duration chips, 4dp on the light-pool card and rule rows, 8dp on the widget toggle, 12dp on the widget container. Dividers and strokes are exactly 1dp. Status lamps are 12dp circles; app icons are 36dp squares; the desk itself has no outer radius. Corners are soft enough to feel handled, tight enough to keep the page looking like ruled paper rather than a stack of pills.
+The form language is restrained and rectangular: 3dp corners on the brass button and duration chips, 4dp on the light-pool card and rule rows, 8dp on the widget toggle and home glass plaques, 12dp on the widget container. Dividers and strokes are exactly 1dp. Status lamps are 12dp circles; app icons are 36dp squares; the desk itself has no outer radius. Corners are soft enough to feel handled, tight enough to keep the page looking like ruled paper rather than a stack of pills.
 
 ### Named Rules
 
@@ -254,12 +256,14 @@ Controls keep their platform identity — a `Switch` is a Switch, a `Button` is 
 
 ### Toolbox Shelf (home)
 
-- **Structure:** `ToolboxActivity` is the launcher. Header: 28sp bold sans `工具箱` in Paper (the platform's CJK serif fallback is sans on target devices, so the title is explicitly sans) with a 12sp Dim Sage subtitle `书架上的工具，按类别摆放`.
-- **Category label:** 11sp bold Dim Sage label with 0.12 letter-spacing, followed by a 1dp `#33F2B45C` brass rule that stretches to the right edge, 10dp gap.
-- **Shelf row:** two equal columns, 12dp gutter; each tool is a `#223D34` tile with 6dp corners, 1dp `#40F2B45C` stroke, 14dp padding, 2dp elevation, and wrap-content intrinsic height (minimum 124dp); tiles in a row share the tallest height so the status stays pinned to the bottom while a single tool keeps no dead gap. Content: a 34dp hanging-lamp tool icon, 16sp bold Paper title, 11sp Dim Sage summary (two lines max), and a 10sp status pinned to the bottom (Dim Sage `待命`, Brass `生效中 · <app>`). One tool occupies the left half so the empty right side reads as free shelf room; the tool tile and add/back controls expose button role with labelled controls, and decorative icons are hidden from accessibility.
-- **Plank:** directly under each row, an 8dp drawable: 1dp solid Brass line on top with a short `#55000000 → transparent` shadow beneath. The plank spans the full content width, not just the filled tiles.
-- **Press:** brass-tinted ripple (`#33F2B45C`) clipped to the tile shape; no lift or scale animation.
-- **Footer:** 11sp `#9DB2A3` line `工具按类别上架 · 新工具会出现在这里` after the last shelf.
+- **Structure:** `ToolboxActivity` is the launcher. The felt ground carries a top-center warm glow and a soft vignette. Header: 30sp bold sans `工具箱` in Paper, an 11sp Dim Sage subtitle `阅览室工具架 · 三列玻璃展柜` with 0.06 letter-spacing, and a 1dp `#38F2B45C` brass hairline below.
+- **Category label:** a small brass-edged plaque, 10sp bold Brass label with 0.14 letter-spacing, 8dp × 4dp padding, 2dp corners, `#1F0C1814` fill and a 1dp `#66F2B45C` stroke; a 1dp `#2EF2B45C` rule stretches to the right edge with a 10dp gap.
+- **Shelf row:** fixed three equal columns with 12dp gutters, never a two-column or adaptive grid. A tool sits in a smoked-glass plaque: 8dp corners, a 1dp brass bevel, translucent glass from `#7A3A5C50` at the top-left to `#CC0D1D18` at the bottom, a radial top-left sheen, an inner bottom shadow, a diagonal specular gloss and a faint bottom reflection. The plaque carries a 5dp soft elevation shadow and a minimum 146dp height; tiles in a row share the tallest height, and the status stays pinned to the bottom through a flexible spacer.
+- **Tool content:** a 48dp glass dome (radial smoked-glass fill, 1dp brass rim, white specular arc) holding the 32dp hanging-lamp icon; a centered 15sp bold Paper title; a centered 9.5sp Dim Sage summary capped at two lines; a 1dp `#30F2B45C` divider; then a centered status row of a 5dp lamp dot and 9sp status text. The dot is Brass when lit and `#5C6E62` otherwise; the status text is Brass when lit, Dim Sage at rest.
+- **Bays:** a single tool is centered in the middle column with an empty glass bay on each side; two tools fill the first two bays; a third fills the row. An empty bay is a quieter ghost plaque (`#2429463C → #4D0D1D18`) with a centered 9sp `#66B7C3B8` caption `待上架`.
+- **Plank:** directly under every row, an 18dp 3D ledge: a 2dp-cornered brass-wood gradient (`#F0CA8A → #D69B4E → #9A642B → #4D3218`), a 1dp warm top highlight, darker end caps, and a short `#66000000 → transparent` cast shadow beneath. The plank spans the full content width.
+- **Press:** the plaque ripple is `#30F2B45C`; pressing scales the plaque to 0.97 over 70ms and releases to 1.0 over 120ms. No bounce.
+- **Footer:** a centered 10sp `#9DB2A3` line `工具按类别上架 · 新工具会出现在这里` after the last shelf.
 - Empty categories are never rendered; when no tools are registered, show one centered Dim Sage line `书架还是空的`.
 
 ### Home Widget
@@ -279,15 +283,16 @@ Controls keep their platform identity — a `Switch` is a Switch, a `Button` is 
 ### Do:
 - **Do** keep the felt ground (#1E3A32) across the whole screen; put information directly on it, divided by 1dp brass hairlines.
 - **Do** pair every lit state with a text phrase and the lamp dot — light plus text, never color alone.
-- **Do** use 46sp serif for the active countdown digits only, bold sans for Chinese titles (26sp / 22sp / 28sp home), system sans for control text and durations, and `Typeface.MONOSPACE` only for package names. Idle or paused hero values drop to 22sp Paper sans and never claim brass.
+- **Do** use 46sp serif for the active countdown digits only, bold sans for Chinese titles (26sp / 22sp / 30sp home), system sans for control text and durations, and `Typeface.MONOSPACE` only for package names. Idle or paused hero values drop to 22sp Paper sans and never claim brass.
+- **Do** let the home cabinet stay translucent and directional: light comes from the top-left, the glass catches it on its upper edge, and the plank casts downward. A flat opaque tile is not the same object.
 - **Do** give custom clickable containers button role (`asButton()`), set contentDescription on icon-only or context-dependent actions (rule switches, back, add), mark decorative icons `importantForAccessibility = NO`, and keep status live regions polite.
 - **Do** keep every tappable element at 48dp minimum and let sp sizes follow the system font scale; ellipsize long package names on one line.
 - **Do** crossfade light changes in 200ms and skip the animation when `ANIMATOR_DURATION_SCALE == 0`.
 - **Do** use platform `Switch`, `Button`, `EditText` and `AlertDialog` semantics — the world changes their finish, not their behavior.
 
 ### Don't:
-- **Don't** build a light settings-card grid, a multi-column dashboard, or filled white surfaces on the desk; the felt stays dark. The toolbox home is the one structured surface: its two-column shelf uses dark `#223D34` tiles standing on brass planks, never white cards.
-- **Don't** add drop shadows, lift, bounce, or hover scale. Depth on the KeepOn desk comes from a radial pool and a hairline; the shelf adds only a 2dp tile elevation and the 1dp plank's short cast shadow to make tools read as sitting on a shelf.
+- **Don't** build a light settings-card grid, a multi-column dashboard, or filled white surfaces on the KeepOn desk; the felt stays dark. The toolbox home is the one structured surface: its fixed three-column cabinet uses smoked-glass plaques on brass planks, never white cards.
+- **Don't** add drop shadows, lift, bounce, or hover scale to the KeepOn desk. Depth there comes from a radial pool and a hairline; the home cabinet may use the glass plaque's soft elevation, specular sheen and the plank's short cast shadow to make the shelf read as a physical object.
 - **Don't** use brass as a surface fill or thicken a hairline; brass is light and 1dp line work.
 - **Don't** let color carry state by itself — no brass dot without a word, no lit row without a changed duration.
 - **Don't** invent custom controls, web tokens, or third-party UI libraries; size everything in dp/sp with the project's four hex colors.
